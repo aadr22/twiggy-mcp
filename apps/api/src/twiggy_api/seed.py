@@ -11,8 +11,20 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from sqlalchemy import select
+
+from .auth import create_user
 from .db import SessionLocal, engine
-from .models import Base, Dish, Restaurant
+from .models import Base, Dish, Restaurant, User
+from .schemas import Profile
+
+# Public demo logins for reviewers (documented in the README). Test data only.
+DEMO_PASSWORD = "twiggy-demo-2026"
+DEMO_USERS = [
+    ("veg@twiggy.dev", Profile(name="Asha", diet="veg", allergens=["peanut"], city="Bengaluru", budget=500)),
+    ("jain@twiggy.dev", Profile(name="Rohan", diet="jain", allergens=["gluten"], city="Mumbai", budget=400)),
+    ("nonveg@twiggy.dev", Profile(name="Imran", diet="nonveg", allergens=["shellfish"], city="Hyderabad", budget=800)),
+]
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data"
 
@@ -37,6 +49,10 @@ async def seed(data_dir: Path = DEFAULT_DATA_DIR) -> tuple[int, int]:
         await session.flush()
         for d in dishes:
             await session.merge(Dish(**d))
+    async with SessionLocal() as session, session.begin():
+        for email, profile in DEMO_USERS:
+            if not await session.scalar(select(User.id).where(User.email == email)):
+                await create_user(session, profile, email=email, password=DEMO_PASSWORD)
     return len(restaurants), len(dishes)
 
 

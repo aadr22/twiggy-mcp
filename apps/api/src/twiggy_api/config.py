@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../../.env", ".env"), extra="ignore")
 
     database_url: str = "sqlite+aiosqlite:///./twiggy.db"
-    jwt_secret: str = "dev-only-change-me-dev-only-change-me"
+    jwt_secret: str = "dev-only-change-me-dev-only-change-me"  # overridden in prod
     jwt_ttl_hours: int = 24 * 7
     confirmation_ttl_seconds: int = 600
     high_value_threshold_inr: int = 2000
@@ -17,6 +17,14 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
 
 
+DEV_SECRET = "dev-only-change-me-dev-only-change-me"
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if settings.database_url.startswith("postgres") and (
+        settings.jwt_secret == DEV_SECRET or len(settings.jwt_secret) < 32
+    ):
+        raise RuntimeError("Set JWT_SECRET to 32+ random bytes before running against Postgres.")
+    return settings
