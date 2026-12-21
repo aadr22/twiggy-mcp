@@ -1,12 +1,17 @@
 {
   "name": "twiggy",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
   "scripts": {
-    "dev:api": "npm run dev -w apps/api",
+    "dev:api": "cd apps/api && uv run uvicorn twiggy_api.main:app --reload",
     "dev:web": "npm run dev -w apps/web",
     "test": "npm run test --workspaces --if-present",
-    "eval": "npm run eval -w apps/api"
+    "eval": "cd apps/api && uv run python -m twiggy_api.evals"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
