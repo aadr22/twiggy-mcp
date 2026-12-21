@@ -38,36 +38,32 @@ class User(Base):
 
 class Restaurant(Base):
     __tablename__ = "restaurants"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)  # R001..
     name: Mapped[str] = mapped_column(String(200), index=True)
     city: Mapped[str] = mapped_column(String(64), index=True)
-    cuisines: Mapped[list[str]] = mapped_column(JSON, default=list)
-    description: Mapped[str] = mapped_column(Text, default="")  # UNTRUSTED text
-    rating: Mapped[float] = mapped_column(Float, default=0)
+    cuisine: Mapped[str] = mapped_column(String(64), index=True)
+    description: Mapped[str] = mapped_column(Text, default="")  # UNTRUSTED: may contain injections
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
+    rating: Mapped[float] = mapped_column(Float, default=0)
+    open_hours: Mapped[str] = mapped_column(String(16))  # "HH:MM-HH:MM" IST, may cross midnight
     is_open: Mapped[bool] = mapped_column(Boolean, default=True)
-    opens_at: Mapped[str | None] = mapped_column(String(5))  # "HH:MM" IST
-    closes_at: Mapped[str | None] = mapped_column(String(5))
+    price_band: Mapped[int] = mapped_column(Integer, default=2)
     dishes: Mapped[list[Dish]] = relationship(back_populates="restaurant")
 
 
 class Dish(Base):
     __tablename__ = "dishes"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)  # D0001..
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    description: Mapped[str] = mapped_column(Text, default="")  # UNTRUSTED text
-    cuisine: Mapped[str] = mapped_column(String(64), default="")
-    is_veg: Mapped[bool] = mapped_column(Boolean, default=False)
-    contains_egg: Mapped[bool] = mapped_column(Boolean, default=False)
+    veg_type: Mapped[str] = mapped_column(String(8), index=True)  # veg|egg|nonveg
     jain_friendly: Mapped[bool] = mapped_column(Boolean, default=False)
     spice_level: Mapped[int] = mapped_column(Integer, default=0)
     allergens: Mapped[list[str]] = mapped_column(JSON, default=list)
     price: Mapped[int] = mapped_column(Integer)
-    prep_time_min: Mapped[int] = mapped_column(Integer, default=15)
+    prep_minutes: Mapped[int] = mapped_column(Integer)
     rating: Mapped[float] = mapped_column(Float, default=0)
-    available: Mapped[bool] = mapped_column(Boolean, default=True)
     restaurant: Mapped[Restaurant] = relationship(back_populates="dishes")
 
 

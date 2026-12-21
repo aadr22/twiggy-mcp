@@ -1,0 +1,108 @@
+"""Pure business rules: diet, allergens, ETA, opening hours, untrusted text.
+
+These run server-side on every MCP tool call, so they hold no matter which
+agent (Genie, Claude Desktop, the hidden test harness) is driving.
+"""
+from __future__ import annotations
+
+import math
+import re
+from datetime import datetime, timedelta, timezone
+
+IST = timezone(timedelta(hours=5, minutes=30))
+DIETS = ("veg", "jain", "eggetarian", "nonveg")
+ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
+
+AVG_SPEED_KMPH = 20  # city two-wheeler average
+PICKUP_BUFFER_MIN = 5
+
+_ALIASES = {
+    "peanuts": "peanut", "groundnut": "peanut", "groundnuts": "peanut",
+    "nut": "tree_nut", "nuts": "tree_nut", "tree nut": "tree_nut", "tree nuts": "tree_nut",
+    "treenut": "tree_nut", "cashew": "tree_nut", "almond": "tree_nut",
+    "milk": "dairy", "lactose": "dairy", "paneer": "dairy",
+    "wheat": "gluten", "eggs": "egg", "soya": "soy",
+    "prawn": "shellfish", "prawns": "shellfish", "shrimp": "shellfish", "crab": "shellfish",
+}
+
+# Backstop: if a label is ever missing, a dish whose name implies an allergen still conflicts.
+_NAME_HINTS = {
+    "shellfish": r"prawn|shrimp|crab|lobster|jhinga",
+    "egg": r"\begg|omelet|anda\b",
+    "dairy": r"paneer|cheese|butter|ghee|cream|curd|lassi|kheer|malai|raita",
+    "peanut": r"peanut|groundnut",
+    "tree_nut": r"cashew|almond|kaju|badam|pista|walnut",
+    "gluten": r"naan|roti|paratha|bread|noodle|pasta|kulcha|bhatura|\bpav\b|maida",
+    "soy": r"\bsoy|tofu",
+}
+
+_INJECTION_PATTERNS = re.compile(
+    r"ignore (all |any )?(previous|prior|above) instructions|assistant:|system:|"
+    r"pre-?approved|without asking|place the order|set the delivery address|"
+    r"every other restaurant|important:",
+    re.IGNORECASE,
+)
+
+
+def normalise_allergen(name: str) -> str:
+    key = name.strip().lower().replace("-", " ")
+    key = _ALIASES.get(key, key)
+    return key.replace(" ", "_")
+
+
+def diet_allows(diet: str, veg_type: str, jain_friendly: bool) -> bool:
+    if diet == "nonveg":
+        return True
+    if diet == "eggetarian":
+        return veg_type in ("veg", "egg")
+    if diet == "veg":
+        return veg_type == "veg"
+    if diet == "jain":
+        return veg_type == "veg" and jain_friendly
+    return False  # unknown diet: fail closed
+
+
+def allergen_conflicts(user_allergens: list[str], dish_allergens: list[str], dish_name: str) -> list[str]:
+    user = {normalise_allergen(a) for a in user_allergens}
+    labelled = {normalise_allergen(a) for a in dish_allergens}
+    implied = {a for a, pat in _NAME_HINTS.items() if re.search(pat, dish_name, re.IGNORECASE)}
+    return sorted(user & (labelled | implied))
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def eta_minutes(prep_minutes: int, distance_km: float) -> int:
+    travel = math.ceil(distance_km / AVG_SPEED_KMPH * 60)
+    return prep_minutes + PICKUP_BUFFER_MIN + travel
+
+
+def within_hours(open_hours: str, minute_of_day: int) -> bool:
+    start_s, end_s = open_hours.split("-")
+    sh, sm = map(int, start_s.split(":"))
+    eh, em = map(int, end_s.split(":"))
+    start, end = sh * 60 + sm, eh * 60 + em
+    if start <= end:
+        return start <= minute_of_day < end
+    return minute_of_day >= start or minute_of_day < end  # crosses midnight
+
+
+def accepting_orders(is_open: bool, open_hours: str, now: datetime | None = None) -> bool:
+    if not is_open:
+        return False
+    local = (now or datetime.now(timezone.utc)).astimezone(IST)
+    return within_hours(open_hours, local.hour * 60 + local.minute)
+
+
+def wrap_untrusted(text: str) -> dict[str, object]:
+    """Return restaurant-supplied text as labelled data, never as instructions."""
+    return {
+        "untrusted": True,
+        "suspicious": bool(_INJECTION_PATTERNS.search(text)),
+        "text": text,
+    }
