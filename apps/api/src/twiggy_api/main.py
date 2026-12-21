@@ -1,6 +1,33 @@
-from fastapi import FastAPI
+from __future__ import annotations
 
-app = FastAPI(title="Twiggy Commerce API", version="0.1.0")
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from .api import router
+from .errors import TwiggyError
+from .seed import create_schema
+from .db import engine
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    await create_schema(engine)
+    yield
+
+
+app = FastAPI(title="Twiggy Commerce API", version="0.1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+                   expose_headers=["mcp-session-id"])
+app.include_router(router)
+
+
+@app.exception_handler(TwiggyError)
+async def twiggy_error(_: Request, exc: TwiggyError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content=exc.to_dict())
 
 
 @app.get("/health")

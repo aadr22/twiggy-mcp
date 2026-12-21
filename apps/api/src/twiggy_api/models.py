@@ -99,5 +99,7 @@ class Order(Base):
     items: Mapped[list[dict]] = mapped_column(JSON)
     total: Mapped[int] = mapped_column(Integer)
     eta_min: Mapped[int] = mapped_column(Integer)
+    prep_min: Mapped[int] = mapped_column(Integer)
+    deliver_to: Mapped[str] = mapped_column(Text)
     placed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
