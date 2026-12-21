@@ -8,7 +8,7 @@
 import { generateText, type ModelMessage } from "ai";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { isExplicitYes, type TurnSummary } from "../src/lib/agent";
+import type { TurnSummary } from "../src/lib/agent";
 import type { Profile } from "../src/lib/backend";
 import { genieTurn, MODEL_ID } from "../src/lib/genie";
 import { isHighValue } from "../src/lib/turns";

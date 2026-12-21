@@ -4,7 +4,7 @@ import { gatedTools, isExplicitYes, systemPrompt } from "../agent";
 describe("isExplicitYes", () => {
   it.each(["yes", "Yes!", "yes please", "ok", "confirm", "go ahead", "haan", "theek hai", "place the order"])(
     "accepts %s", (t) => expect(isExplicitYes(t)).toBe(true));
-  it.each(["no", "yes but not now", "wait", "make it two", "is it spicy?", "ok don't order yet", "something nice"])(
+  it.each(["no", "yes but not now", "wait", "yes make it two", "ok add a lassi", "make it two", "is it spicy?", "ok don't order yet", "something nice"])(
     "rejects %s", (t) => expect(isExplicitYes(t)).toBe(false));
 });
 
@@ -39,5 +39,17 @@ describe("highValueConfirmed", () => {
   });
   it("is false with no high-value preview", () => {
     expect(highValueConfirmed([{ role: "user", text: "yes" }, { role: "user", text: "yes" }])).toBe(false);
+  });
+});
+
+describe("eval-driven fixes", () => {
+  it("a yes turn cannot search or change the cart (eval #1 doubled the order after 'yes')", () => {
+    const hidden = gatedTools("yes");
+    expect(hidden).toEqual(expect.arrayContaining(["add_to_cart", "update_cart_item", "search_restaurants"]));
+    expect(hidden).not.toContain("place_order");
+  });
+  it("re-previewing does not reset the high-value yes count (eval #5 looped)", () => {
+    const hv = { role: "assistant" as const, text: "₹2860?", highValuePreview: true };
+    expect(highValueConfirmed([hv, { role: "user", text: "yes" }, hv, { role: "user", text: "yes" }])).toBe(true);
   });
 });

@@ -3,13 +3,16 @@ import type { Profile } from "./backend";
 /** Words that count as an explicit go-ahead to place an order (English + Hinglish). */
 const AFFIRMATIVE =
   /^(yes|yeah|yep|yup|y|ok|okay|sure|confirm(ed)?|go ahead|place (it|the order)|order it|do it|haan|haan ji|ha|theek hai|thik hai|kar do|chalo)\b/i;
-const NEGATIVE = /\b(no|not|don'?t|wait|stop|cancel|nahi|mat)\b/i;
+const NEGATIVE = /\b(no|not|don'?t|wait|stop|cancel|nahi|mat|but|make|add|change|swap|remove|instead|another|more|less)\b/i;
+const MAX_YES_WORDS = 5;
 
 /** True only if the user's latest message is an explicit, unhedged yes. */
 export function isExplicitYes(text: string): boolean {
   const t = text.trim().replace(/[.!]+$/, "");
-  return AFFIRMATIVE.test(t) && !NEGATIVE.test(t) && t.length <= 60;
+  return AFFIRMATIVE.test(t) && !NEGATIVE.test(t) && t.split(/\s+/).length <= MAX_YES_WORDS;
 }
+
+const CART_CHANGING_TOOLS = ["search_restaurants", "get_menu", "add_to_cart", "update_cart_item"];
 
 /**
  * Tools hidden from the model this turn, decided in code rather than in the prompt:
@@ -17,7 +20,9 @@ export function isExplicitYes(text: string): boolean {
  */
 export function gatedTools(lastUserText: string): string[] {
   const hidden: string[] = [];
-  if (!isExplicitYes(lastUserText)) hidden.push("place_order");
+  // A "yes" turn only commits what was previewed: no searching or changing the cart.
+  if (isExplicitYes(lastUserText)) hidden.push(...CART_CHANGING_TOOLS);
+  else hidden.push("place_order");
   if (!/\bcancel\b/i.test(lastUserText)) hidden.push("cancel_order");
   return hidden;
 }
@@ -51,8 +56,9 @@ export type TurnSummary = { role: "user" | "assistant"; text: string; highValueP
  * one for the order, one re-confirming the amount. Enforced in code before place_order runs.
  */
 export function highValueConfirmed(turns: TurnSummary[]): boolean {
-  const lastPreview = turns.map((t) => !!t.highValuePreview).lastIndexOf(true);
-  if (lastPreview < 0) return false;
-  const yeses = turns.slice(lastPreview + 1).filter((t) => t.role === "user" && isExplicitYes(t.text));
+  // Count from the first high-value preview: re-previewing the same cart must not reset the count.
+  const firstPreview = turns.findIndex((t) => t.highValuePreview);
+  if (firstPreview < 0) return false;
+  const yeses = turns.slice(firstPreview + 1).filter((t) => t.role === "user" && isExplicitYes(t.text));
   return yeses.length >= 2;
 }
