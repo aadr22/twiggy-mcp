@@ -7,3 +7,4 @@
 | 2026-12-21 | Claude Code + ECC | Researched stack risks (Gemini free quota, Render sleep); wrote API config, ORM models, health endpoint |
 | 2026-12-21 | Claude Code + ECC | Profiled dataset (found 8 injected descriptions, 9 closed restaurants); wrote seed script and tested business rules (diet, allergens, ETA, hours, untrusted text) test-first |
 | 2026-12-21 | Claude Code + ECC | Built Commerce API: auth (argon2 + JWT), eval token, search with ETA, menus, guarded cart, preview/confirmation-id order flow, timestamp-driven order simulator, cancel; 30 tests |
+| 2026-12-21 | Claude Code + ECC | Built MCP server on Python MCP SDK v2 (MCPServer, stateless Streamable HTTP at /mcp, bearer middleware, 10 typed tools); verified with real MCP client; 34 tests |

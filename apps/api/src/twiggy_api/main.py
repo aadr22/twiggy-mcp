@@ -11,12 +11,14 @@ from .api import router
 from .errors import TwiggyError
 from .seed import create_schema
 from .db import engine
+from .mcp_server import build_mcp_app, mcp
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await create_schema(engine)
-    yield
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(title="Twiggy Commerce API", version="0.1.0", lifespan=lifespan)
@@ -33,3 +35,7 @@ async def twiggy_error(_: Request, exc: TwiggyError) -> JSONResponse:
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# Mounted last so /api and /health win; serves Streamable HTTP at exactly /mcp.
+app.mount("/", build_mcp_app())
