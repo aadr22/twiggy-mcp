@@ -1,0 +1,12 @@
+{
+  "name": "twiggy",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "test": "npm run test --workspaces --if-present",
+    "eval": "npm run eval -w apps/api"
+  },
+  "engines": { "node": ">=20" }
+}
