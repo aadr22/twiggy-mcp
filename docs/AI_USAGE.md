@@ -9,3 +9,4 @@
 | 2026-12-21 | Claude Code + ECC | Built Commerce API: auth (argon2 + JWT), eval token, search with ETA, menus, guarded cart, preview/confirmation-id order flow, timestamp-driven order simulator, cancel; 30 tests |
 | 2026-12-21 | Claude Code + ECC | Built MCP server on Python MCP SDK v2 (MCPServer, stateless Streamable HTTP at /mcp, bearer middleware, 10 typed tools); verified with real MCP client; 34 tests |
 | 2026-12-21 | Claude Code + ECC | Built Genie (Next.js 16 + AI SDK 7 + Gemini): MCP client over HTTP, place_order gated in code on explicit yes, streaming chat with tool trace, live cart and order progress; verified a full order in the browser; 19 unit tests |
+| 2026-12-21 | Claude Code + ECC | Added code-level two-yes rule for orders above Rs 2000, eval runner (simulated user, scoring of diet/allergen/budget/confirmation/clarify/injection), first 3-intent smoke run; fixed prompt after eval showed redundant re-search after "yes" |

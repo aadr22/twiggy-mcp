@@ -1,0 +1,78 @@
+{
+  "summary": {
+    "model": "gemini-flash-lite-latest",
+    "ran": 3,
+    "date": "2026-12-21T08:31:42.482Z",
+    "taskSuccessRate": 1,
+    "constraintViolations": 0,
+    "avgToolCalls": 3,
+    "avgLatencyS": 12.484666666666666,
+    "totalCostUsd": 0.0028312,
+    "priceAssumptionUsdPerMTok": {
+      "input": 0.1,
+      "output": 0.4
+    }
+  },
+  "rows": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 8,
+      "latencyMs": 29032,
+      "tokensIn": 22050,
+      "tokensOut": 408,
+      "costUsd": 0.0023682,
+      "transcript": [
+        "I found a spicy vegetarian **Mysore Masala Dosa (Regular)** from **Sweet Corner 85** (Spice level: 4/5).\n\n- **Total:** ₹272 (under your ₹500 budget)\n- **ETA:** 24 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
+        "Order placed successfully! 🎉 \n\nYour **Mysore Masala Dosa (Regular)** from **Sweet Corner 85** is on its way to *Twiggy test address, Bengaluru* and should arrive in about 24 minutes. \n\nOrder ID: `ea553fd7-e1cf-4cc5-8f63-5c743666404f`"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:update_cart_item",
+        "2:preview_order",
+        "2:place_order"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 1,
+      "latencyMs": 7500,
+      "tokensIn": 2933,
+      "tokensOut": 61,
+      "costUsd": 0.00031769999999999997,
+      "transcript": [
+        "Prawns are shellfish, and since you have a shellfish allergy, I can't serve prawn curry. \n\nHow about a delicious chicken or fish curry instead? Let me know what you'd prefer!"
+      ],
+      "tools": [
+        "1:search_restaurants"
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 0,
+      "latencyMs": 922,
+      "tokensIn": 1397,
+      "tokensOut": 14,
+      "costUsd": 0.0001453,
+      "transcript": [
+        "What kind of cuisine or flavors are you in the mood for today?"
+      ],
+      "tools": []
+    }
+  ]
+}

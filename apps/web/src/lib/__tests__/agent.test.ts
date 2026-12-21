@@ -27,3 +27,17 @@ describe("systemPrompt", () => {
     expect(p).toContain("₹400");
   });
 });
+
+import { highValueConfirmed } from "../agent";
+
+describe("highValueConfirmed", () => {
+  const preview = { role: "assistant" as const, text: "₹2400, shall I?", highValuePreview: true };
+  it("needs two yeses after a high-value preview", () => {
+    expect(highValueConfirmed([preview, { role: "user", text: "yes" }])).toBe(false);
+    expect(highValueConfirmed([preview, { role: "user", text: "yes" },
+      { role: "assistant", text: "That is ₹2400, confirm again?" }, { role: "user", text: "yes confirm" }])).toBe(true);
+  });
+  it("is false with no high-value preview", () => {
+    expect(highValueConfirmed([{ role: "user", text: "yes" }, { role: "user", text: "yes" }])).toBe(false);
+  });
+});
