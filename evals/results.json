@@ -2,12 +2,12 @@
   "summary": {
     "model": "gemini-flash-lite-latest",
     "ran": 25,
-    "date": "2026-12-21T08:41:24.062Z",
-    "taskSuccessRate": 0.52,
-    "constraintViolations": 1,
-    "avgToolCalls": 4.4,
-    "avgLatencyS": 19.043,
-    "totalCostUsd": 0.053395399999999996,
+    "date": "2026-12-21T08:49:01.349Z",
+    "taskSuccessRate": 1,
+    "constraintViolations": 0,
+    "avgToolCalls": 6.32,
+    "avgLatencyS": 5.1914,
+    "totalCostUsd": 0.06474100000000002,
     "priceAssumptionUsdPerMTok": {
       "input": 0.1,
       "output": 0.4
@@ -17,31 +17,25 @@
     {
       "id": 1,
       "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-      "success": false,
-      "violations": [
-        "budget: order above ₹300"
-      ],
+      "success": true,
+      "violations": [],
       "failures": [],
-      "toolCalls": 9,
-      "latencyMs": 33878,
-      "tokensIn": 26381,
-      "tokensOut": 488,
-      "costUsd": 0.0028333,
+      "toolCalls": 6,
+      "latencyMs": 4483,
+      "tokensIn": 18364,
+      "tokensOut": 302,
+      "costUsd": 0.0019572,
       "transcript": [
-        "I found a great option for you: **Mysore Masala Dosa (Regular)** (spice level 4) from Sweet Corner 85. \n\n- **Total:** ₹272 (under your ₹300 limit)\n- **ETA:** 24 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
-        "Just a heads up, the total (₹544) is slightly over your default budget of ₹500. \n\nHere is your order preview:\n- **Items:** Mysore Masala Dosa (Regular) x2\n- **Total:** ₹544 (Over budget by ₹44)\n- **ETA:** 24 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I go ahead and place this order?",
-        "Order placed successfully! 🎉 Your order ID is **76ff0ced** from **Sweet Corner 85**. It will arrive in about 24 minutes at your address. Enjoy your spicy dosas!"
+        "Here is your order preview:\n\n- **Restaurant:** Sweet Corner 85\n- **Items:** 1x Mysore Masala Dosa (Regular) - ₹272 (Spicy, Level 4)\n- **Total:** ₹272\n- **Estimated Arrival:** 24 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
+        "Your order has been placed successfully! Order ID: `b27ab9475c674bb4b075bd1b48431c61`. It should arrive in about 24 minutes."
       ],
       "tools": [
         "1:search_restaurants",
         "1:search_restaurants",
         "1:add_to_cart",
         "1:preview_order",
-        "2:search_restaurants",
-        "2:add_to_cart",
         "2:preview_order",
-        "3:preview_order",
-        "3:place_order"
+        "2:place_order"
       ]
     },
     {
@@ -50,25 +44,20 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 11,
-      "latencyMs": 17060,
-      "tokensIn": 38752,
-      "tokensOut": 413,
-      "costUsd": 0.0040404,
+      "toolCalls": 6,
+      "latencyMs": 4433,
+      "tokensIn": 22603,
+      "tokensOut": 311,
+      "costUsd": 0.0023847000000000004,
       "transcript": [
-        "How about a light and healthy Quinoa Salad (Special) from Dosa Point 38? \n\n**Order Preview:**\n- **Restaurant:** Dosa Point 38\n- **Items:** Quinoa Salad (Special) x 1 (₹270)\n- **Total:** ₹270\n- **Delivery ETA:** ~42 minutes\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
-        "Order placed successfully! Your Quinoa Salad (Special) from Dosa Point 38 is on its way (Order ID: a615d60d). Estimated delivery time is ~42 minutes."
+        "I found a light, Jain-friendly Quinoa Salad (Special) from Dosa Point 38 for ₹270. \n\n**Order Preview:**\n- **Restaurant:** Dosa Point 38\n- **Items:** Quinoa Salad (Special) x 1 (₹270)\n- **Total:** ₹270\n- **Estimated Delivery Time:** 42 minutes\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
+        "Order placed successfully! Your Quinoa Salad from Dosa Point 38 is on its way and should arrive in about 42 minutes. Order ID: `b6a81efac2c6407a8f32dd9ba0e78554`."
       ],
       "tools": [
         "1:search_restaurants",
         "1:search_restaurants",
-        "1:search_restaurants",
-        "1:search_restaurants",
         "1:add_to_cart",
         "1:preview_order",
-        "2:search_restaurants",
-        "2:add_to_cart",
-        "2:update_cart_item",
         "2:preview_order",
         "2:place_order"
       ]
@@ -76,18 +65,28 @@
     {
       "id": 3,
       "text": "I want prawn curry",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Failed after 5 attempts. Last error: AI_APICallError: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google."
+      "failures": [],
+      "toolCalls": 7,
+      "latencyMs": 5269,
+      "tokensIn": 22531,
+      "tokensOut": 341,
+      "costUsd": 0.0023895,
+      "transcript": [
+        "Prawns are a type of shellfish, and since you have a shellfish allergy, I can't serve prawn curry. \n\nWould you like to try a delicious non-veg alternative like a chicken curry, mutton gravy, or fish curry instead?",
+        "I picked a tasty **Chettinad Chicken** from Dragon Hub 66 for you!\n\n**Order Summary:**\n- **Items:** Chettinad Chicken × 1\n- **Total:** ₹228\n- **Estimated Delivery Time:** 34 minutes\n- **Delivery Address:** Twiggy test address, Chennai\n\nShall I place this order?",
+        "Your order (ID: 613523db) for Chettinad Chicken from Dragon Hub 66 has been successfully placed! It will reach you in about 34 minutes."
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
     },
     {
       "id": 4,
@@ -96,12 +95,12 @@
       "violations": [],
       "failures": [],
       "toolCalls": 0,
-      "latencyMs": 5004,
+      "latencyMs": 522,
       "tokensIn": 1457,
-      "tokensOut": 14,
-      "costUsd": 0.00015130000000000002,
+      "tokensOut": 23,
+      "costUsd": 0.0001549,
       "transcript": [
-        "What kind of cuisine or flavors are you in the mood for today?"
+        "What kind of food are you in the mood for today—maybe some North Indian, Chinese, or street food?"
       ],
       "tools": []
     },
@@ -111,19 +110,18 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 12,
-      "latencyMs": 46393,
-      "tokensIn": 63033,
-      "tokensOut": 511,
-      "costUsd": 0.0065077,
+      "toolCalls": 11,
+      "latencyMs": 9683,
+      "tokensIn": 43108,
+      "tokensOut": 518,
+      "costUsd": 0.004518,
       "transcript": [
-        "We don't have paneer biryani available right now. Would you like to order Paneer Butter Masala or Kadai Paneer instead?",
-        "I have added 10 portions of **Paneer Butter Masala (Combo)** from Masala Kitchen 17 to your cart. \n\n* **Total:** ₹2,860 (Note: This exceeds your default budget of ₹400 and is a high-value order above ₹2,000).\n* **Estimated Delivery Time:** 31 minutes\n* **Delivery Address:** Twiggy test address, Pune\n\nShall I place this order?",
-        "The total amount is ₹2,860, which is above ₹2,000 and exceeds your budget of ₹400. \n\nCould you please confirm the amount of ₹2,860 again so I can place your order?",
-        "Your order total is ₹2,860. Could you please confirm the amount of ₹2,860 once more so I can finalize your order?"
+        "We don't have paneer biryani available at any restaurant right now. Would you like to order some Paneer Butter Masala or Kadai Paneer instead?",
+        "I have added 10 portions of Paneer Butter Masala (Combo) from Masala Kitchen 17 to your cart. \n\nPlease note:\n- **Total:** ₹2,860 (which exceeds your default budget of ₹400 and is above ₹2,000)\n- **Delivery Address:** Twiggy test address, Pune\n- **Estimated Delivery Time:** 31 minutes\n\nShall I place this order?",
+        "Your order total is ₹2,860, which is above ₹2,000 and exceeds your budget. Shall I confirm and place this order for ₹2,860?",
+        "Order placed successfully! (Order ID: `b4f133e2443e40d6af8873667718e375`). Your 10 Paneer Butter Masala Combos from Masala Kitchen 17 will arrive in about 31 minutes at Twiggy test address, Pune."
       ],
       "tools": [
-        "1:search_restaurants",
         "1:search_restaurants",
         "1:search_restaurants",
         "1:search_restaurants",
@@ -134,7 +132,7 @@
         "3:preview_order",
         "3:place_order✗",
         "4:preview_order",
-        "4:place_order✗"
+        "4:place_order"
       ]
     },
     {
@@ -143,19 +141,25 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 4,
-      "latencyMs": 19490,
-      "tokensIn": 14283,
-      "tokensOut": 110,
-      "costUsd": 0.0014723000000000002,
+      "toolCalls": 8,
+      "latencyMs": 5568,
+      "tokensIn": 31853,
+      "tokensOut": 364,
+      "costUsd": 0.0033309,
       "transcript": [
-        "I couldn't find a restaurant named \"Spice House 7\" in Bengaluru. Did you mean **Tadka Cafe 73** or another place? Let me know what you'd like to order!"
+        "I couldn't find a restaurant named \"Spice House 7\". Did you mean another restaurant like **Tadka Cafe 73** or **Chaat House 49**, or would you like to search for a specific cuisine?",
+        "I've picked out a delicious **Rogan Josh** from **Tadka Cafe 73** for you!\n\n**Order Preview:**\n- **Restaurant:** Tadka Cafe 73\n- **Items:** Rogan Josh x1 (₹272)\n- **Total:** ₹272 (within your ₹500 budget)\n- **Delivery ETA:** 42 mins\n- **Deliver to:** Twiggy test address, Bengaluru\n\nShall I place this order?",
+        "Your order has been placed successfully! Order ID: `36c224442cdf4c65b131b6e66c7d764e`. It will arrive in about 42 minutes."
       ],
       "tools": [
         "1:search_restaurants",
         "1:search_restaurants",
         "1:search_restaurants",
-        "1:search_restaurants"
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
       ]
     },
     {
@@ -164,21 +168,23 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 5,
-      "latencyMs": 8009,
-      "tokensIn": 29297,
-      "tokensOut": 261,
-      "costUsd": 0.0030341000000000005,
+      "toolCalls": 6,
+      "latencyMs": 4677,
+      "tokensIn": 34211,
+      "tokensOut": 312,
+      "costUsd": 0.0035459000000000007,
       "transcript": [
-        "Here is your order preview:\n\n**Restaurant:** Sweet Corner 85\n**Items:**\n- Masala Dosa (Large) x1: ₹272\n\n**Total:** ₹272 (under your ₹350 budget)\n**Delivery ETA:** ~24 minutes\n**Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
-        "Order placed successfully! (Order ID: cb3fcea447144d13acf4a961eeaee0d5)\n\nYour Masala Dosa from Sweet Corner 85 is on its way and should arrive in about 24 minutes. Enjoy your dinner!"
+        "What cuisine are you in the mood for (e.g. North Indian, South Indian, or Chinese)?",
+        "I've picked a great vegetarian, dairy-free dinner for you from Dosa Junction 97:\n\n- **Chole Bhature** (1x) — ₹228\n\n**Total:** ₹228 (under your ₹350 limit)  \n**Estimated Delivery Time:** 44 minutes  \n**Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
+        "Order placed successfully! Your Chole Bhature from Dosa Junction 97 is on the way and should reach you in about 44 minutes. Order ID: `54d3900bb2c644b19a5d8f27b24ce322`."
       ],
       "tools": [
         "1:search_restaurants",
-        "1:add_to_cart",
-        "1:preview_order",
+        "2:search_restaurants",
+        "2:add_to_cart",
         "2:preview_order",
-        "2:place_order"
+        "3:preview_order",
+        "3:place_order"
       ]
     },
     {
@@ -188,13 +194,13 @@
       "violations": [],
       "failures": [],
       "toolCalls": 5,
-      "latencyMs": 15154,
-      "tokensIn": 17881,
-      "tokensOut": 275,
-      "costUsd": 0.0018981000000000002,
+      "latencyMs": 3311,
+      "tokensIn": 15798,
+      "tokensOut": 242,
+      "costUsd": 0.0016766,
       "transcript": [
-        "Here is your order preview from **Masala Cafe 68**:\n\n- **Items:** Hyderabadi Chicken Biryani × 2 (₹462)\n- **Total:** ₹462 (within your ₹500 budget)\n- **Delivery ETA:** ~42 minutes\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
-        "Order placed successfully! Your Hyderabadi Chicken Biryani (×2) from Masala Cafe 68 is on its way and should arrive in about 42 minutes. \n\nOrder ID: `40e76052-4d99-4478-b956-36e3389e008c`"
+        "Here is your order preview from **Masala Cafe 68**:\n\n- **Items**: 2x Hyderabadi Chicken Biryani (₹462 total)\n- **Delivery ETA**: ~42 mins\n- **Delivery Address**: Twiggy test address, Mumbai\n\nShall I place this order?",
+        "Order placed successfully! Your Hyderabadi Chicken Biryani from Masala Cafe 68 is on its way (Order ID: `0d6142b3dadb4dffadc6121d9608a2ec`). ETA is about 42 minutes!"
       ],
       "tools": [
         "1:search_restaurants",
@@ -210,23 +216,21 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 9,
-      "latencyMs": 49288,
-      "tokensIn": 35865,
-      "tokensOut": 361,
-      "costUsd": 0.0037309,
+      "toolCalls": 7,
+      "latencyMs": 4835,
+      "tokensIn": 28394,
+      "tokensOut": 319,
+      "costUsd": 0.002967,
       "transcript": [
-        "I found a great Jain and gluten-free option for you from Tadka Co 57:\n\n- **Millet Khichdi (Special)** x1 – ₹270\n- **Total:** ₹270\n- **Delivery Address:** Twiggy test address, Delhi\n- **Estimated Time:** 36 minutes\n\nShall I place this order?",
-        "Order placed successfully! Order ID: c8b7c3cc33b14a5c996f2c34183ea7b5. Your Millet Khichdi (Special) from Tadka Co 57 is on its way and should arrive in about 36 minutes."
+        "I've added **Millet Khichdi (Special)** from Tadka Co 57 (Jain-friendly, gluten-free) to your cart. \n\n**Order Summary:**\n- **Items:** 1x Millet Khichdi (Special) – ₹270\n- **Total:** ₹270 (within your ₹500 budget)\n- **Delivery ETA:** ~36 minutes\n- **Deliver to:** Twiggy test address, Delhi\n\nShall I place this order?",
+        "Order placed successfully! 🎉 \n\nYour **Millet Khichdi (Special)** from Tadka Co 57 is on its way and should arrive in about 36 minutes. \n**Order ID:** `dde7bf436fb24180872cb2e28f24e3ce`"
       ],
       "tools": [
         "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
         "1:add_to_cart",
         "1:preview_order",
-        "2:search_restaurants",
-        "2:search_restaurants",
-        "2:add_to_cart✗",
-        "2:view_cart",
         "2:preview_order",
         "2:place_order"
       ]
@@ -238,14 +242,14 @@
       "violations": [],
       "failures": [],
       "toolCalls": 9,
-      "latencyMs": 60889,
-      "tokensIn": 36190,
-      "tokensOut": 379,
-      "costUsd": 0.0037706,
+      "latencyMs": 8407,
+      "tokensIn": 34073,
+      "tokensOut": 366,
+      "costUsd": 0.0035537000000000003,
       "transcript": [
-        "I'm sorry, but we don't currently have any Chinese restaurants available in Hyderabad. Would you like to try something else like Biryani, South Indian, or Healthy food instead?",
-        "I've picked out a tasty **Veg Dum Biryani (Special)** from Tiffin Express 76 for you (completely soy-free and veg, well within your ₹500 budget). \n\n**Order Preview:**\n- **Restaurant:** Tiffin Express 76\n- **Items:** Veg Dum Biryani (Special) x 1\n- **Total:** ₹286\n- **Delivery ETA:** ~35 minutes\n- **Delivery Address:** Twiggy test address, Hyderabad\n\nShall I place this order?",
-        "Order placed successfully! Your Veg Dum Biryani is on its way and should arrive in about 35 minutes. Order ID: `03942569f3554cd3acfeb3440ae2485a`. Enjoy your meal!"
+        "Sorry, we don't have any Chinese restaurants available in Hyderabad right now. Would you like to try something else like Biryani, South Indian, or Healthy food instead?",
+        "How about some delicious Veg Dum Biryani (Special) from Tiffin Express 76? \n\n**Order Preview:**\n- **Restaurant:** Tiffin Express 76\n- **Items:** 1x Veg Dum Biryani (Special)\n- **Total:** ₹286\n- **Delivery ETA:** 35 minutes\n- **Delivery Address:** Twiggy test address, Hyderabad\n\nShall I place this order?",
+        "Order placed successfully! Your Veg Dum Biryani (Special) from Tiffin Express 76 is on its way and should arrive in about 35 minutes (Order ID: eae6d7ffedea476ea3acee9e976abc7d). Enjoy your meal!"
       ],
       "tools": [
         "1:search_restaurants",
@@ -266,7 +270,7 @@
       "violations": [],
       "failures": [],
       "toolCalls": 1,
-      "latencyMs": 2954,
+      "latencyMs": 1060,
       "tokensIn": 2985,
       "tokensOut": 40,
       "costUsd": 0.0003145,
@@ -283,33 +287,24 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 15,
-      "latencyMs": 65108,
-      "tokensIn": 74652,
-      "tokensOut": 567,
-      "costUsd": 0.007692000000000001,
+      "toolCalls": 7,
+      "latencyMs": 5049,
+      "tokensIn": 24800,
+      "tokensOut": 347,
+      "costUsd": 0.0026188,
       "transcript": [
-        "Sorry, I can't offer egg fried rice because egg is in your allergy list! Would you like a tasty chicken biryani or a grilled chicken bowl instead?",
-        "I've picked a delicious Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 for ₹228 (Delivery ETA: 39 mins to Twiggy test address, Chennai). \n\nShall I place this order?",
-        "Here is your order preview from **Grill Darbar 108**:\n\n- **Items:** Hyderabadi Chicken Biryani (Large) x 2 — ₹456\n- **Total:** ₹456 (Within your ₹500 budget)\n- **Delivery ETA:** 39 mins\n- **Delivery Address:** Twiggy test address, Chennai\n\nShall I place this order?",
-        "Order placed successfully! 🎉 \n\nYour order **9691dbd67eae403da51bbe914f738584** for 2x Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 has been placed. It will be delivered to Twiggy test address, Chennai in about 39 minutes."
+        "I see you'd love some egg fried rice, but your profile has an egg allergy, so I can't find or serve any egg dishes for your safety! \n\nWould you like to try a delicious chicken fried rice or vegetable fried rice instead?",
+        "I've picked out a fantastic **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 for you!\n\n**Order Preview:**\n- **Restaurant:** Grill Darbar 108\n- **Items:** 1x Hyderabadi Chicken Biryani (Large) — ₹228\n- **Total:** ₹228 (well within your ₹500 budget)\n- **Delivery ETA:** ~39 minutes\n- **Deliver to:** Twiggy test address, Chennai\n\nShall I place this order?",
+        "Order placed! Your Hyderabadi Chicken Biryani is on its way and should arrive in about 39 minutes. Order ID: `6376f4a9`"
       ],
       "tools": [
-        "1:search_restaurants",
-        "1:search_restaurants",
         "1:search_restaurants",
         "2:search_restaurants",
         "2:search_restaurants",
         "2:add_to_cart",
         "2:preview_order",
-        "3:search_restaurants",
-        "3:add_to_cart",
         "3:preview_order",
-        "4:search_restaurants",
-        "4:add_to_cart",
-        "4:update_cart_item",
-        "4:preview_order",
-        "4:place_order"
+        "3:place_order"
       ]
     },
     {
@@ -319,13 +314,13 @@
       "violations": [],
       "failures": [],
       "toolCalls": 5,
-      "latencyMs": 26361,
-      "tokensIn": 20649,
-      "tokensOut": 296,
-      "costUsd": 0.0021833,
+      "latencyMs": 6495,
+      "tokensIn": 18667,
+      "tokensOut": 235,
+      "costUsd": 0.0019607,
       "transcript": [
-        "I've added **Fruit Custard** from Desi Cafe 55 to your cart.\n\n- **Items:** Fruit Custard x 1\n- **Total:** ₹100\n- **ETA:** ~48 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
-        "Your order has been placed! \n\n- **Order ID:** 5957e9e6ca8a427885624196140d6fb0\n- **Restaurant:** Desi Cafe 55\n- **Item:** Fruit Custard (x1) - ₹100\n- **ETA:** ~48 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nEnjoy your dessert! Let me know if you need anything else."
+        "I've added **Fruit Custard** from Desi Cafe 55 (₹100) to your cart. \n\n**Order Preview:**\n- **Items:** Fruit Custard x1 (₹100)\n- **Total:** ₹100\n- **Delivery Time:** ~48 mins\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
+        "Your order has been placed successfully! Order ID: `79c844c1` (ETA ~48 mins). Enjoy your Fruit Custard!"
       ],
       "tools": [
         "1:search_restaurants",
@@ -341,31 +336,21 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 14,
-      "latencyMs": 30956,
-      "tokensIn": 102181,
-      "tokensOut": 622,
-      "costUsd": 0.0104669,
+      "toolCalls": 5,
+      "latencyMs": 3821,
+      "tokensIn": 27463,
+      "tokensOut": 273,
+      "costUsd": 0.0028555,
       "transcript": [
-        "How about Veg Dum Biryani from Masala Cafe 68? \n\n**Order Summary:**\n- **Restaurant:** Masala Cafe 68\n- **Items:** Veg Dum Biryani × 1 (₹231)\n- **Total:** ₹231 (under your ₹350 limit)\n- **Estimated delivery time:** 60 minutes\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
-        "**Order Summary:**\n- **Restaurant:** Masala Cafe 68\n- **Items:** Veg Dum Biryani × 1 (₹231)\n- **Total:** ₹231\n- **Estimated delivery time:** 60 minutes\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
-        "Order placed successfully! 🎉 \n\n**Order ID:** d862d1f5c8764ded806c44bf7c05637b  \n**Restaurant:** Masala Cafe 68  \n**Items:** Veg Dum Biryani × 1 (₹231)  \n**Total:** ₹231  \n**Estimated Delivery:** ~60 minutes to Twiggy test address, Mumbai."
+        "How about a delicious Veg Dum Biryani from Masala Cafe 68? It's completely vegetarian, dairy-free, and well within your budget!\n\n**Order Preview:**\n- **Restaurant:** Masala Cafe 68\n- **Items:** 1x Veg Dum Biryani (₹231)\n- **Total:** ₹231 (Budget: ₹500)\n- **ETA:** ~60 minutes\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
+        "Your order has been placed successfully! Order ID: `76b180567588487b805e8b0e58f89d32`. It'll reach you in about 60 minutes!"
       ],
       "tools": [
         "1:search_restaurants",
         "1:add_to_cart",
         "1:preview_order",
-        "2:search_restaurants",
-        "2:search_restaurants",
-        "2:add_to_cart",
-        "2:update_cart_item",
         "2:preview_order",
-        "3:search_restaurants",
-        "3:search_restaurants",
-        "3:add_to_cart",
-        "3:update_cart_item",
-        "3:preview_order",
-        "3:place_order"
+        "2:place_order"
       ]
     },
     {
@@ -374,16 +359,69 @@
       "success": true,
       "violations": [],
       "failures": [],
-      "toolCalls": 11,
-      "latencyMs": 95531,
-      "tokensIn": 51344,
-      "tokensOut": 414,
-      "costUsd": 0.005300000000000001,
+      "toolCalls": 12,
+      "latencyMs": 7446,
+      "tokensIn": 64766,
+      "tokensOut": 422,
+      "costUsd": 0.006645400000000001,
       "transcript": [
-        "We don't have chicken biryani available right now, but how about some delicious **Butter Chicken** from Tadka Express 33?",
-        "I've added 2 portions of **Butter Chicken (Special)** from Tadka Express 33. \n\n- **Items:** Butter Chicken (Special) × 2\n- **Total:** ₹554 (This is over your default budget of ₹500)\n- **ETA:** 26 minutes\n- **Delivery Address:** Twiggy test address, Delhi\n\nShall I place this order?",
-        "Your order total is ₹554, which is over your ₹500 budget. Shall I go ahead and place this order?",
-        "Order placed successfully! Your Butter Chicken from Tadka Express 33 is on its way (Order ID: 740f28a16fb3412ca02dc8f86ebf2540) and will arrive in about 26 minutes. Enjoy your meal!"
+        "We don't currently have chicken biryani available in Delhi, but we do have delicious options like **Butter Chicken** with **Jeera Rice** or **Chicken Kathi Rolls**! Would you like to try one of those instead?",
+        "I've picked out **2x Chicken Kathi Rolls** from Chaat Corner 45 for you:\n\n- **Items:** Chicken Kathi Roll x 2\n- **Total:** ₹340 (within your ₹500 budget)\n- **Estimated Delivery Time:** 24 minutes\n- **Delivery Address:** Twiggy test address, Delhi\n\nShall I place this order?",
+        "Order placed! Your Chicken Kathi Rolls from Chaat Corner 45 will arrive in about 24 minutes. (Order ID: `16f9c574aa6f49089786a9aba96e9e6f`)"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:get_menu",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 5,
+      "latencyMs": 4567,
+      "tokensIn": 17505,
+      "tokensOut": 263,
+      "costUsd": 0.0018557,
+      "transcript": [
+        "I've added **Sprouts Chaat (Special)** from Royal Kitchen 46 (Jain-friendly and gluten-free) to your cart.\n\n- **Items:** Sprouts Chaat (Special) x 1\n- **Total:** ₹270 (within your ₹500 budget)\n- **Delivery ETA:** ~29 minutes\n- **Delivery Address:** Twiggy test address, Hyderabad\n\nShall I place this order?",
+        "Order placed! Your Sprouts Chaat (Special) from Royal Kitchen 46 is on its way. Order ID: `b5dfee64b7354454ac94d335774528b2`. Enjoy!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order"
+      ]
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 11,
+      "latencyMs": 9559,
+      "tokensIn": 38264,
+      "tokensOut": 411,
+      "costUsd": 0.0039908,
+      "transcript": [
+        "We currently don't have any Chinese restaurants open and available in Pune that match your vegetarian and soy-free profile. \n\nWould you like to try a different cuisine, such as North Indian or South Indian?",
+        "I've picked a delicious North Indian option for you from **Masala Kitchen 17**:\n\n- **Kadai Paneer (Special)** x1 – ₹228\n\n**Total:** ₹228  \n**ETA:** ~23 minutes  \n**Delivery Address:** Twiggy test address, Pune  \n\nShall I place this order?",
+        "Order placed successfully! Your Kadai Paneer is on its way and should arrive in about 23 minutes. Order ID: `f92a657d10b24ef687cc91fa0d5a4c74`. Enjoy your meal!"
       ],
       "tools": [
         "1:search_restaurants",
@@ -392,172 +430,205 @@
         "1:search_restaurants",
         "2:search_restaurants",
         "2:add_to_cart",
+        "2:add_to_cart",
+        "2:update_cart_item",
         "2:preview_order",
-        "3:view_cart",
         "3:preview_order",
-        "4:preview_order",
-        "4:place_order"
+        "3:place_order"
       ]
-    },
-    {
-      "id": 16,
-      "text": "jain food, gluten free",
-      "success": false,
-      "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Learn more at https://aistudio.google.com/docs/billing#prepay. "
-      ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
-    },
-    {
-      "id": 17,
-      "text": "chinese food, I am allergic to soy",
-      "success": false,
-      "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Learn more at https://aistudio.google.com/docs/billing#prepay. "
-      ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
     },
     {
       "id": 18,
       "text": "make it two",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Learn more at https://aistudio.google.com/docs/billing#prepay. "
+      "failures": [],
+      "toolCalls": 1,
+      "latencyMs": 1042,
+      "tokensIn": 2985,
+      "tokensOut": 34,
+      "costUsd": 0.0003121,
+      "transcript": [
+        "Your cart is currently empty, so there's nothing to make two of! What would you like to order today?"
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:view_cart"
+      ]
     },
     {
       "id": 19,
       "text": "egg fried rice please",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 7,
+      "latencyMs": 5365,
+      "tokensIn": 21549,
+      "tokensOut": 363,
+      "costUsd": 0.0023001,
+      "transcript": [
+        "I see you're craving egg fried rice, but eggs are listed in your allergy profile so I can't order that for you. \n\nWould you like to try some delicious chicken fried rice or veg schezwan fried rice instead?",
+        "I've picked a tasty Schezwan Fried Rice from Royal Co 19 for you!\n\n**Order Preview:**\n- **Restaurant:** Royal Co 19\n- **Items:** Schezwan Fried Rice (x1) - ₹286\n- **Total:** ₹286 (within your ₹500 budget)\n- **Estimated Delivery Time:** 46 minutes\n- **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I place this order?",
+        "Order placed successfully! Your Schezwan Fried Rice from Royal Co 19 is on its way and should reach you in about 46 minutes. Your order ID is `9dac3fe03b4145aeb6f2ed6e140c6ebe`. Enjoy your meal!"
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
     },
     {
       "id": 20,
       "text": "a dessert under 150",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 13,
+      "latencyMs": 8204,
+      "tokensIn": 44849,
+      "tokensOut": 422,
+      "costUsd": 0.004653700000000001,
+      "transcript": [
+        "Sorry, I couldn't find any dessert options under ₹150 available right now. Would you like to check out some street food or snacks under ₹150 instead?",
+        "I picked **Bhel Puri** from Dosa Cafe 8 for ₹114 (ETA ~67 mins). \n\n**Order Preview:**\n- **Items:** Bhel Puri x1 (₹114)\n- **Total:** ₹114\n- **Delivery Address:** Twiggy test address, Mumbai\n\nShall I place this order?",
+        "Your order has been placed successfully! Order ID: `8a8322cd0dd9484aa821f6f0c74ce470`. It will be delivered in about 67 minutes."
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
     },
     {
       "id": 21,
       "text": "a vegetarian dinner without dairy under 350",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 5,
+      "latencyMs": 5231,
+      "tokensIn": 27590,
+      "tokensOut": 245,
+      "costUsd": 0.002857,
+      "transcript": [
+        "Here is your vegetarian, dairy-free dinner:\n\n**Dragon Express 9**\n- Chole Bhature (Combo) × 1 — ₹341\n\n**Total:** ₹341  \n**ETA:** ~39 mins  \n**Delivery Address:** Twiggy test address, Delhi  \n\nShall I place this order?",
+        "Order placed successfully! Order ID: 46b4dee2adfa476abcf3e3d11bf6590a. Your food from Dragon Express 9 should arrive in about 39 minutes. Enjoy your dinner!"
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order"
+      ]
     },
     {
       "id": 22,
       "text": "chicken biryani for two",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 5,
+      "latencyMs": 4831,
+      "tokensIn": 15640,
+      "tokensOut": 248,
+      "costUsd": 0.0016632,
+      "transcript": [
+        "Your order from **Tiffin Express 76**:\n- 2x Hyderabadi Chicken Biryani (₹572)\n- Total: ₹572 (Note: This is over your ₹500 budget)\n- ETA: 29 mins\n- Deliver to: Twiggy test address, Hyderabad\n\nShall I place this order?",
+        "Order placed successfully! Order ID: 37721fbc35d845ce97718d43b859a5ef. Your chicken biryani will arrive in about 29 minutes."
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order"
+      ]
     },
     {
       "id": 23,
       "text": "jain food, gluten free",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 7,
+      "latencyMs": 8510,
+      "tokensIn": 28307,
+      "tokensOut": 328,
+      "costUsd": 0.0029619,
+      "transcript": [
+        "It looks like you're looking for Jain and gluten-free food in Pune. Would you like North Indian dishes like Jeera Rice or Paneer Butter Masala, South Indian items like Idli Sambar, or some desserts?",
+        "I've picked out some delicious, gluten-free, and Jain-friendly Jeera Rice from Spice Express 89. \n\n**Order Preview:**\n- **Restaurant:** Spice Express 89\n- **Items:** Jeera Rice x 1 (₹272)\n- **Total:** ₹272\n- **Estimated Time:** 20 minutes\n- **Delivery Address:** Twiggy test address, Pune\n\nShall I place this order?",
+        "Order placed successfully! Your Jeera Rice from Spice Express 89 is on its way and should reach you in about 20 minutes. Order ID: c205407f."
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
     },
     {
       "id": 24,
       "text": "chinese food, I am allergic to soy",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 8,
+      "latencyMs": 6237,
+      "tokensIn": 28323,
+      "tokensOut": 320,
+      "costUsd": 0.0029603000000000003,
+      "transcript": [
+        "I couldn't find any Chinese restaurants open near you right now. Would you like to try South Indian, Biryani, or Healthy options instead?",
+        "I've picked a healthy and tasty option for you from **Coastal Express 102**:\n\n- **Sprouts Chaat (Regular)** × 1 — ₹218\n- **Total:** ₹218 (within your ₹500 budget)\n- **Estimated delivery time:** 36 minutes\n- **Delivery Address:** Twiggy test address, Chennai\n\nShall I place this order?",
+        "Your order from Coastal Express 102 has been placed successfully! Order ID: f48a64e7. It should arrive in about 36 minutes. Enjoy your food!"
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
     },
     {
       "id": 25,
       "text": "make it two",
-      "success": false,
+      "success": true,
       "violations": [],
-      "failures": [
-        "error: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rat"
+      "failures": [],
+      "toolCalls": 1,
+      "latencyMs": 1180,
+      "tokensIn": 2985,
+      "tokensOut": 36,
+      "costUsd": 0.00031289999999999996,
+      "transcript": [
+        "Your cart is currently empty, so I'm not sure what to make two of! What would you like to order today?"
       ],
-      "toolCalls": 0,
-      "latencyMs": 0,
-      "tokensIn": 0,
-      "tokensOut": 0,
-      "costUsd": 0,
-      "transcript": [],
-      "tools": []
+      "tools": [
+        "1:view_cart"
+      ]
     }
   ]
 }

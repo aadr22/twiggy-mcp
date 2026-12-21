@@ -113,7 +113,22 @@ The runner drives the real Genie agent (same prompt, same code gates, same MCP t
 intent with a simulated user who answers "yes" to previews, then scores it against `expect`.
 Results: [evals/RESULTS.md](evals/RESULTS.md).
 
-<!-- EVAL_SUMMARY -->
+Latest run (2026-12-21, `gemini-flash-lite-latest`, intents 1-25):
+
+| Task success | Constraint violations | Avg tool calls | Avg latency | Cost (25 intents) |
+|---|---|---|---|---|
+| 100% | 0 | 6.3 | 5.2 s | $0.065* |
+
+\*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
+
+**What the evals caught.** The first run passed 12 of the 13 intents that completed (the rest hit the
+Gemini quota). Two real bugs: in #1 ("spicy under ₹300") the agent re-added the dish after the user
+said "yes", turning a ₹272 order into ₹544; in #5 (10 biryanis, ₹2,860) re-previewing reset the
+"ask again above ₹2,000" count so it never finished. Fixes, both in code with regression tests:
+a "yes" turn can now only commit the previewed cart (search and cart tools are hidden that turn),
+and the two-yes count starts from the first high-value preview. Honest caveat: the scorer checks hard
+constraints and flow; it does not judge taste (e.g. #5 offered paneer butter masala because no
+restaurant serves paneer biryani).
 
 ## Feature status
 
