@@ -2,15 +2,27 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import auth, cart, catalog, orders
 from .deps import current_user, tx
 from .errors import TwiggyError
+from .events import order_events, order_reader
 from .models import User
-from .schemas import (CartOut, EvalTokenIn, LoginIn, MenuOut, OrderOut, PreviewOut, Profile,
-                      SearchOut, SignupIn, TokenOut)
+from .schemas import (
+    CartOut,
+    EvalTokenIn,
+    LoginIn,
+    MenuOut,
+    OrderOut,
+    PreviewOut,
+    Profile,
+    SearchOut,
+    SignupIn,
+    TokenOut,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -132,6 +144,15 @@ async def list_orders(user: User = Depends(current_user),
 async def track(order_id: str, user: User = Depends(current_user),
                 session: AsyncSession = Depends(tx)) -> OrderOut:
     return await orders.track(session, user, order_id)
+
+
+@router.get("/orders/{order_id}/events", tags=["orders"])
+async def order_stream(order_id: str, user: User = Depends(current_user),
+                       session: AsyncSession = Depends(tx)) -> StreamingResponse:
+    """Live tracking over Server-Sent Events: one `order` event per status change."""
+    await orders.track(session, user, order_id)  # 404 before the stream opens
+    return StreamingResponse(order_events(order_reader(user, order_id)), media_type="text/event-stream",
+                             headers={"cache-control": "no-cache", "x-accel-buffering": "no"})
 
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderOut, tags=["orders"])

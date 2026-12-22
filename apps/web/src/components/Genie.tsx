@@ -7,11 +7,13 @@ import type { Profile } from "@/lib/backend";
 import CartPanel, { type Cart, type Order } from "./CartPanel";
 import ToolTrace from "./ToolTrace";
 
+const TERMINAL = ["DELIVERED", "CANCELLED"];
+
 const SUGGESTIONS = [
   "Something spicy under ₹300 that arrives in 30 minutes",
   "Get me a light lunch",
   "Chicken biryani for two",
-  "What did I order last time?",
+  "Order my usual",
 ];
 
 export default function Genie({ profile }: { profile: Profile }) {
@@ -32,13 +34,18 @@ export default function Genie({ profile }: { profile: Profile }) {
   // Syncing with an external system (the API) after chat events; setState happens after the fetch resolves.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void refresh(); }, [toolResults, status, refresh]);
-  // Live order tracking: poll while an order is in flight.
+  // Live order tracking over Server-Sent Events: the API pushes each status change.
+  const activeOrderId = orders.find((o) => !TERMINAL.includes(o.status))?.order_id;
   useEffect(() => {
-    const active = orders.some((o) => !["DELIVERED", "CANCELLED"].includes(o.status));
-    if (!active) return;
-    const t = setInterval(() => void refresh(), 5000);
-    return () => clearInterval(t);
-  }, [orders, refresh]);
+    if (!activeOrderId) return;
+    const stream = new EventSource(`/api/proxy/orders/${activeOrderId}/events`);
+    stream.addEventListener("order", (e) => {
+      const next = JSON.parse((e as MessageEvent<string>).data) as Order;
+      setOrders((prev) => prev.map((o) => (o.order_id === next.order_id ? next : o)));
+    });
+    stream.addEventListener("end", () => stream.close());
+    return () => stream.close();
+  }, [activeOrderId]);
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
