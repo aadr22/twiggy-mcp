@@ -22,15 +22,12 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
   if (place?.execute) {
     const execute = place.execute.bind(place);
     // Code-level rule: confirm_high_value only counts after two separate explicit yeses.
-    type Result = Awaited<ReturnType<typeof execute>>;
     place.execute = (async (input: unknown, options: Parameters<typeof execute>[1]) => {
       const args = input as { confirm_high_value?: boolean };
-      if (args.confirm_high_value && !highValueConfirmed(turns)) {
-        const message = JSON.stringify({ error: "high_value_reconfirmation_required",
-          message: "Total is above ₹2000. Tell the user the exact amount and ask them to confirm it again." });
-        return { isError: true, content: [{ type: "text", text: message }] } as unknown as Result;
-      }
-      return execute(input, options);
+      // Before the second yes, strip the flag: the server then refuses once with the amount (and
+      // records that it asked), which is exactly what the model should relay to the user.
+      const safe = args.confirm_high_value && !highValueConfirmed(turns) ? { ...args, confirm_high_value: false } : args;
+      return execute(safe, options);
     }) as typeof place.execute;
   }
   return {

@@ -90,6 +90,20 @@ class OrderConfirmation(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ConfirmationWarning(Base):
+    """place_order refused this confirmation once for `kind` (high_value / over_budget).
+
+    The matching confirm_* flag only counts after such a refusal, so an agent cannot pass it on its
+    first attempt: the user must have been told the amount and asked a second time. No foreign key on
+    purpose: it is written in its own transaction while the confirmation row is locked.
+    """
+
+    __tablename__ = "confirmation_warnings"
+    confirmation_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    warned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Order(Base):
     __tablename__ = "orders"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)

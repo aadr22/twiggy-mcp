@@ -14,9 +14,10 @@ from . import cart as cart_svc
 from . import rules
 from .catalog import get_restaurant
 from .config import get_settings
+from .db import SessionLocal
 from .errors import TwiggyError
-from .models import Dish, Order, OrderConfirmation, User
-from .schemas import CartLine, OrderOut, PreviewOut
+from .models import ConfirmationWarning, Dish, Order, OrderConfirmation, User
+from .schemas import CartLine, CartOut, OrderOut, PreviewOut
 
 ACCEPT_AT_MIN = 1
 PREPARE_AT_MIN = 2
@@ -53,11 +54,11 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     await session.flush()
     steps = ["Show this preview to the user and wait for an explicit 'yes' before calling place_order."]
     if high_value:
-        steps.append(f"The total exceeds ₹{s.high_value_threshold_inr}: ask the user to confirm the amount "
-                     "again and pass confirm_high_value=true.")
+        steps.append(f"The total exceeds ₹{s.high_value_threshold_inr}: place_order will stop once and "
+                     "ask you to confirm the amount with the user again.")
     if over_budget:
-        steps.append(f"The total exceeds the user's budget of ₹{user.budget}: get explicit approval and "
-                     "pass confirm_over_budget=true.")
+        steps.append(f"The total exceeds the user's budget of ₹{user.budget}: place_order will stop once and "
+                     "ask you to get the user's approval for the amount.")
     return PreviewOut(confirmation_id=conf.id, expires_at=conf.expires_at, cart=cart,
                       deliver_to=user.address, requires_high_value_confirmation=high_value,
                       requires_over_budget_confirmation=over_budget, instructions=" ".join(steps))
@@ -82,14 +83,7 @@ async def place(session: AsyncSession, user: User, confirmation_id: str, *,
     if not cart.items or cart_svc.cart_hash(cart) != conf.cart_hash:
         raise TwiggyError("cart_changed", "The cart changed after the preview. Call preview_order again.",
                           status=409)
-    if conf.requires_high_value_ack and not confirm_high_value:
-        raise TwiggyError("high_value_confirmation_required",
-                          f"Orders above ₹{get_settings().high_value_threshold_inr} need the user to confirm "
-                          "the amount again (confirm_high_value=true).", status=409, total=cart.total)
-    if cart.over_budget and not confirm_over_budget:
-        raise TwiggyError("over_budget_confirmation_required",
-                          f"₹{cart.total} is above the user's budget of ₹{user.budget} "
-                          "(confirm_over_budget=true after the user agrees).", status=409, total=cart.total)
+    await _require_second_confirmation(session, user, conf, cart, confirm_high_value, confirm_over_budget)
     restaurant = await get_restaurant(session, cart.restaurant_id or "")
     if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
                                   enforce_hours=get_settings().enforce_opening_hours):
@@ -103,6 +97,45 @@ async def place(session: AsyncSession, user: User, confirmation_id: str, *,
     await cart_svc.clear(session, user)
     await session.flush()
     return _order_view(order, restaurant.name)
+
+
+async def _require_second_confirmation(session: AsyncSession, user: User, conf: OrderConfirmation, cart: CartOut,
+                                       confirm_high_value: bool, confirm_over_budget: bool) -> None:
+    """High-value and over-budget orders need a second, separate confirmation, enforced here.
+
+    A confirm_* flag is accepted only after place_order has already refused this confirmation id for
+    that reason, so the agent must go back to the user once more with the amount.
+    """
+    s = get_settings()
+    needed = {"high_value": (conf.requires_high_value_ack, confirm_high_value),
+              "over_budget": (cart.over_budget, confirm_over_budget)}
+    needed = {k: flag for k, (required, flag) in needed.items() if required}
+    if not needed:
+        return
+    warned = set(await session.scalars(select(ConfirmationWarning.kind).where(
+        ConfirmationWarning.confirmation_id == conf.id)))
+    missing = [k for k, flag in needed.items() if not (flag and k in warned)]
+    if not missing:
+        return
+    await _record_warnings(conf.id, [k for k in needed if k not in warned])
+    reasons = {"high_value": f"it is above ₹{s.high_value_threshold_inr}",
+               "over_budget": f"it is above the user's budget of ₹{user.budget}"}
+    flags = " and ".join(f"confirm_{k}=true" for k in needed)
+    raise TwiggyError(
+        f"{missing[0]}_confirmation_required",
+        f"Do not place yet. The total is ₹{cart.total} and {' and '.join(reasons[k] for k in needed)}. "
+        f"Tell the user this amount and ask them to confirm it again. Only after they say yes, call place_order "
+        f"with the same confirmation_id and {flags}.",
+        status=409, total=cart.total, required=list(needed))
+
+
+async def _record_warnings(confirmation_id: str, kinds: list[str]) -> None:
+    """Committed separately: the caller's transaction is rolled back by the error that follows."""
+    if not kinds:
+        return
+    async with SessionLocal() as session, session.begin():
+        for kind in kinds:
+            await session.merge(ConfirmationWarning(confirmation_id=confirmation_id, kind=kind, warned_at=_now()))
 
 
 def _milestones(order: Order) -> list[tuple[str, float]]:

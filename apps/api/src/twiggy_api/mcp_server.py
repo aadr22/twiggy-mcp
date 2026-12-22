@@ -118,10 +118,18 @@ async def preview_order(ctx: Context) -> PreviewOut:
 async def place_order(
     ctx: Context,
     confirmation_id: Annotated[str, Field(description="From preview_order, after the user said yes")],
-    confirm_high_value: Annotated[bool, Field(description="User re-confirmed a total above ₹2000")] = False,
-    confirm_over_budget: Annotated[bool, Field(description="User approved going over their budget")] = False,
+    confirm_high_value: Annotated[bool, Field(
+        description="Only after this tool refused with high_value_confirmation_required and the user then "
+                    "re-confirmed the amount. Ignored on a first attempt.")] = False,
+    confirm_over_budget: Annotated[bool, Field(
+        description="Only after this tool refused with over_budget_confirmation_required and the user then "
+                    "approved the amount. Ignored on a first attempt.")] = False,
 ) -> OrderOut:
-    """Place the order. Fails unless confirmation_id is valid, unexpired, unused and matches the cart."""
+    """Place the previewed order. Call only after the user explicitly said yes to the preview.
+
+    Fails unless confirmation_id is valid, unexpired, unused, belongs to this user and matches the cart.
+    Totals above ₹2000 or above the user's budget are refused once with the amount: ask the user again,
+    then retry with the matching confirm_* flag."""
     return await _run(ctx, lambda s, u: orders.place(s, u, confirmation_id,
                                                       confirm_high_value=confirm_high_value,
                                                       confirm_over_budget=confirm_over_budget))
