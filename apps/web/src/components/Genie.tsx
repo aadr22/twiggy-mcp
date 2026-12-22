@@ -68,7 +68,8 @@ export default function Genie({ profile }: { profile: Profile }) {
     window.location.reload();
   };
 
-  const suggestions = orders.length > 0 ? ["Order my usual", ...SUGGESTIONS] : SUGGESTIONS;
+  // Orders load after the first paint: swap the last card in place, so the others never move under a click.
+  const suggestions = orders.length > 0 ? [...SUGGESTIONS.slice(0, -1), "Order my usual"] : SUGGESTIONS;
   const cartCount = cart?.items.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const facts = [DIET_LABEL[profile.diet], profile.city, `₹${profile.budget} budget`,
     ...profile.allergens.map((a) => `No ${a.replace("_", " ")}`)];
