@@ -11,7 +11,7 @@ Twiggy's own chat (**Genie**) and get it right, safely.
 | Genie web agent | Next.js 16, Vercel AI SDK 7 (MCP client), Gemini | `apps/web` |
 | Evals | TypeScript runner over `data/intents.json` | `apps/web/evals/run.ts` → `evals/RESULTS.md` |
 
-**Live:** Genie: _TBD_ · API: _TBD_ · MCP: `_TBD_/mcp`
+**Live:** Genie: _TBD_ · API: https://twiggy-api-tg4t.onrender.com ([docs](https://twiggy-api-tg4t.onrender.com/docs)) · MCP: `https://twiggy-api-tg4t.onrender.com/mcp`
 
 Design, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
