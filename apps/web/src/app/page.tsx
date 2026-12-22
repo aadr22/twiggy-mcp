@@ -15,7 +15,7 @@ async function Session() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="p-8 text-zinc-500">Loading Genie…</p>}>
+    <Suspense fallback={<p role="status" className="grid min-h-dvh place-items-center text-muted">Loading Genie…</p>}>
       <Session />
     </Suspense>
   );

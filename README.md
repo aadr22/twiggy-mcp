@@ -47,7 +47,7 @@ are normalised); `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | `get_menu` | Full menu; every dish has `safe_for_you` + `blocked_reasons` |
 | `add_to_cart` | Adds a dish; refuses diet/allergen violations and closed restaurants |
 | `view_cart` | Items, total, ETA, `over_budget` |
-| `preview_order` | Validates the cart, returns a **confirmation_id** (10 min, single use, tied to this exact cart) |
+| `preview_order` | Validates the cart, returns a **confirmation_id** (10 min, single use, tied to this exact cart; previewing an unchanged cart returns the same id) |
 | `place_order` | Requires that confirmation_id; above ₹2,000 or the profile budget it is refused once with the amount, then accepts `confirm_high_value` / `confirm_over_budget` on a retry |
 | `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
 | `cancel_order` | While PLACED or ACCEPTED |
@@ -66,7 +66,7 @@ Password for all three: `twiggy-demo-2026`
 | `jain@twiggy.dev` | Jain, gluten allergy, Mumbai, ₹400 |
 | `nonveg@twiggy.dev` | non-veg, shellfish allergy, Hyderabad, ₹800 |
 
-Or click **"Try instantly as a guest"** on the sign-up screen.
+Or use the **Guest** tab: pick a diet, allergies, city and budget, then "Start ordering as a guest".
 
 ## Run locally
 
@@ -100,8 +100,8 @@ npm run dev                        # http://localhost:3000
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking (41 tests)
-cd apps/web && npm test           # Genie code gates and preference memory (28 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits (58 tests)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace (33 tests)
 ```
 
 ## Deploy
@@ -127,11 +127,11 @@ The runner drives the real Genie agent (same prompt, same code gates, same MCP t
 intent with a simulated user who answers "yes" to previews, then scores it against `expect`.
 Results: [evals/RESULTS.md](evals/RESULTS.md).
 
-Latest run (2026-12-21, `gemini-flash-lite-latest`, intents 1-25):
+Latest run (2026-12-22, `gemini-flash-lite-latest`, intents 1-25):
 
 | Task success | Constraint violations | Avg tool calls | Avg latency | Cost (25 intents) |
 |---|---|---|---|---|
-| 100% | 0 | 6.3 | 5.2 s | $0.065* |
+| 100% | 0 | 6.3 | 6.3 s | $0.066* |
 
 \*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
 
@@ -140,7 +140,11 @@ Gemini quota). Two real bugs: in #1 ("spicy under ₹300") the agent re-added th
 said "yes", turning a ₹272 order into ₹544; in #5 (10 biryanis, ₹2,860) re-previewing reset the
 "ask again above ₹2,000" count so it never finished. Fixes, both in code with regression tests:
 a "yes" turn can now only commit the previewed cart (search and cart tools are hidden that turn),
-and the two-yes count starts from the first high-value preview. Honest caveat: the scorer checks hard
+and the two-yes count starts from the first high-value preview. A later run found a third: Genie
+previewed again after every "yes", each preview issued a new confirmation id, and the server refuses each
+new id once, so an over-budget order (#22, ₹572 on a ₹500 budget) could never be placed. Previewing an
+unchanged cart now returns the same id. Results vary a little between runs because the model does: #5
+failed one of four repeat runs. Honest caveat: the scorer checks hard
 constraints and flow; it does not judge taste (e.g. #5 offered paneer butter masala because no
 restaurant serves paneer biryani).
 
