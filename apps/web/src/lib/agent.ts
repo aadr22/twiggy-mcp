@@ -27,12 +27,13 @@ export function gatedTools(lastUserText: string): string[] {
   return hidden;
 }
 
-export function systemPrompt(p: Profile, now: Date = new Date()): string {
+export function systemPrompt(p: Profile, now: Date = new Date(), memory = ""): string {
   const ist = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", weekday: "long" });
   return `You are Genie, Twiggy's food-ordering assistant. Time in India: ${ist}.
 User profile (authoritative, set by the user in settings): name ${p.name || "unknown"}; diet ${p.diet}; allergens ${
     p.allergens.join(", ") || "none"
   }; city ${p.city}; delivery address "${p.address}"; default budget ₹${p.budget}.
+${memory}
 
 How to work:
 - Use the Twiggy tools for every fact about restaurants, dishes, prices, ETAs, carts and orders. Never invent ids or prices.

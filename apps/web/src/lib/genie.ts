@@ -3,6 +3,7 @@ import { createMCPClient } from "@ai-sdk/mcp";
 import { isStepCount } from "ai";
 import { gatedTools, highValueConfirmed, systemPrompt, type TurnSummary } from "./agent";
 import type { Profile } from "./backend";
+import { findUsual, usualPromptLine, type PastOrder } from "./usual";
 
 export const MAX_STEPS = 8;
 export const MODEL_ID = process.env.GENIE_MODEL ?? "gemini-flash-lite-latest";
@@ -15,7 +16,7 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
   const mcp = await createMCPClient({
     transport: { type: "http", url: `${apiUrl}/mcp`, headers: { Authorization: `Bearer ${token}` } },
   });
-  const tools = await mcp.tools();
+  const [tools, past] = await Promise.all([mcp.tools(), pastOrders(apiUrl, token)]);
   for (const name of gatedTools(lastUserText)) delete tools[name];
   const place = tools.place_order;
   if (place?.execute) {
@@ -34,9 +35,18 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
   }
   return {
     model: google(MODEL_ID),
-    system: systemPrompt(profile),
+    system: systemPrompt(profile, new Date(), usualPromptLine(findUsual(past))),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     close: () => mcp.close(),
   };
+}
+
+async function pastOrders(apiUrl: string, token: string): Promise<PastOrder[]> {
+  try {
+    const res = await fetch(`${apiUrl}/api/orders`, { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+    return res.ok ? ((await res.json()) as PastOrder[]) : [];
+  } catch {
+    return []; // memory is a nicety; never block a turn on it
+  }
 }
