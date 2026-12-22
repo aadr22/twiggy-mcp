@@ -48,7 +48,7 @@ are normalised); `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | `add_to_cart` | Adds a dish; refuses diet/allergen violations and closed restaurants |
 | `view_cart` | Items, total, ETA, `over_budget` |
 | `preview_order` | Validates the cart, returns a **confirmation_id** (10 min, single use, tied to this exact cart) |
-| `place_order` | Requires that confirmation_id; plus `confirm_high_value` above ₹2,000 and `confirm_over_budget` above the profile budget |
+| `place_order` | Requires that confirmation_id; above ₹2,000 or the profile budget it is refused once with the amount, then accepts `confirm_high_value` / `confirm_over_budget` on a retry |
 | `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
 | `cancel_order` | While PLACED or ACCEPTED |
 | `update_cart_item`, `get_order_history` | Extras for multi-turn edits ("make it two") and "your usual" |

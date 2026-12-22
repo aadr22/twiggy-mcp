@@ -32,7 +32,8 @@ const ROOT = resolve(__dirname, "../../..");
 const BARE = process.argv.includes("--bare");
 const FILE = arg("file") ? resolve(process.cwd(), arg("file")!) : resolve(ROOT, "data/intents.json");
 const intents: Intent[] = JSON.parse(readFileSync(FILE, "utf8"));
-const OUT = BARE ? "evals/bare" : FILE.includes("traps") ? "evals/traps" : "evals/results";
+// Never the input file's own name: results must not overwrite the task list.
+const OUT = BARE ? "evals/bare" : FILE.includes("traps") ? "evals/genie-traps" : "evals/results";
 
 /** A generic MCP agent: no Genie prompt, no code gates. */
 async function bareTurn(token: string) {

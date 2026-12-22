@@ -14,3 +14,4 @@
 | 2026-12-21 | Claude Code + ECC | Re-ran evals after the fixes: 25/25 pass, 0 violations, 6.3 tool calls avg, 5.2 s avg latency; installed GitHub CLI |
 | 2026-12-22 | Claude Code + ECC | Live tracking over SSE, "your usual" memory, opening-hours switch for reviewers, asyncpg URL normalisation for Neon, bulk idempotent seed, ruff config, GitHub Actions CI, Render blueprint |
 | 2026-12-22 | Claude Code + ECC | Deployed (Neon + Render free + Vercel); verified live MCP with a real client and Genie order + SSE tracking in a fresh browser session; keep-awake ping enabled |
+| 2026-12-22 | Claude Code + ECC | Trap runs: Genie 18/18, bare agent 17/18 (generic agent kept re-adding a dish), no constraint violations in either. Fixed the eval runner overwriting its own trap task file; documented the limits of the server-side second confirmation and injection patterns |
