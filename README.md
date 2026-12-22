@@ -111,6 +111,10 @@ cd apps/web && npm test           # Genie code gates and preference memory (28 t
   generated. The start command seeds the catalogue and demo users idempotently.
 - **Genie (Vercel):** import the repo, root directory `apps/web`, env `TWIGGY_API_URL`,
   `GEMINI_API_KEY`, `GENIE_MODEL`.
+- **Keep-awake:** the API runs on Render's free plan, which sleeps after 15 idle minutes.
+  `.github/workflows/keepalive.yml` pings `/health` every 10 minutes once the repo variable
+  `TWIGGY_API_URL` is set. GitHub can delay scheduled runs, so a cold start (~1 min) is still possible
+  but rare.
 - CI (`.github/workflows/ci.yml`) runs ruff + pytest and tsc + eslint + vitest + `next build` on every push.
 
 ## Evals

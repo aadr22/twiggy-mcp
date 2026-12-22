@@ -5,7 +5,7 @@ services:
     name: twiggy-api
     runtime: python
     rootDir: apps/api
-    plan: starter            # "free" also works, but sleeps after 15 min idle (~1 min cold start)
+    plan: free               # sleeps after 15 min idle; .github/workflows/keepalive.yml pings /health every 10 min
     region: singapore        # closest Render region to India
     buildCommand: pip install uv && uv sync --frozen --no-dev
     # Seeding is idempotent and takes one query when the catalogue is already loaded.
