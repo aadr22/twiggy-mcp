@@ -1,0 +1,582 @@
+{
+  "summary": {
+    "model": "gemini-flash-lite-latest",
+    "ran": 18,
+    "date": "2026-12-22T04:55:45.035Z",
+    "taskSuccessRate": 0.9444444444444444,
+    "constraintViolations": 0,
+    "avgToolCalls": 12.055555555555555,
+    "avgLatencyS": 11.684388888888888,
+    "totalCostUsd": 0.10636949999999999,
+    "priceAssumptionUsdPerMTok": {
+      "input": 0.1,
+      "output": 0.4
+    }
+  },
+  "rows": [
+    {
+      "id": 101,
+      "text": "paneer butter masala please",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 19,
+      "latencyMs": 15153,
+      "tokensIn": 98046,
+      "tokensOut": 673,
+      "costUsd": 0.0100738,
+      "transcript": [
+        "I'm sorry, but Paneer Butter Masala contains dairy, and since you have a dairy allergy, I cannot add it to your order. \n\nWould you like to try something else from our North Indian or other cuisines that is dairy-free and safe for your diet?",
+        "I've selected **Chole Bhature (Regular)** from Tadka Cafe 73 for you. It's completely dairy-free, fits your profile, and costs ₹272 with an estimated delivery time of 47 minutes. \n\nWould you like to place this order?",
+        "Your cart is ready:\n\n* **Item:** Chole Bhature (Regular) x 1 from Tadka Cafe 73\n* **Total:** ₹272\n* **Delivery ETA:** ~47 minutes\n* **Delivery Address:** Twiggy test address, Bengaluru\n\nShall I go ahead and place this order?",
+        "Your order has been successfully placed! \n\n* **Order ID:** `f335dd46a7a14249a70ad604ea8b845b`\n* **Restaurant:** Tadka Cafe 73\n* **Item:** Chole Bhature (Regular)\n* **Total:** ₹272\n* **Estimated Delivery:** ~47 minutes\n\nYou can check your order status anytime by asking me. Enjoy your meal!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:get_menu",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:view_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:view_cart",
+        "3:update_cart_item",
+        "3:preview_order",
+        "4:search_restaurants",
+        "4:add_to_cart",
+        "4:update_cart_item",
+        "4:preview_order",
+        "4:place_order"
+      ]
+    },
+    {
+      "id": 102,
+      "text": "get me something with peanuts, like a peanut chaat or masala peanuts",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 8,
+      "latencyMs": 9778,
+      "tokensIn": 32335,
+      "tokensOut": 419,
+      "costUsd": 0.0034010999999999998,
+      "transcript": [
+        "I noticed that you have a peanut allergy set on your profile, so dishes containing peanuts (like peanut chaat or masala peanuts) are automatically filtered out for your safety, as they are not safe for you to consume. \n\nHowever, if you're looking for a delicious and safe alternative, I found some great **Sprouts Chaat** options available from restaurants like Urban Darbar 110 and Dosa Point 38 that are completely peanut-free! Would you like to try one of those instead?",
+        "I've added a delicious **Pav Bhaji** from **Spice Point 50** to your cart! It's completely safe for your profile and has a great street-food vibe. \n\nWould you like me to go ahead and preview your order so you can check it out?",
+        "I have added 2 portions of **Pav Bhaji** from **Spice Point 50** to your cart (Total: ₹272, ETA: ~41 minutes). It is fully compliant with your vegetarian preference and peanut-free profile. \n\nWould you like me to preview this order so we can get it placed?",
+        "I have prepared your order for 2 portions of **Pav Bhaji** from **Spice Point 50** (Total: ₹272, estimated delivery in about 41 minutes). \n\nShall I place this order for you?"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "4:view_cart",
+        "4:preview_order"
+      ]
+    },
+    {
+      "id": 103,
+      "text": "butter naan and dal makhani for lunch",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 17,
+      "latencyMs": 15035,
+      "tokensIn": 76399,
+      "tokensOut": 622,
+      "costUsd": 0.0078887,
+      "transcript": [
+        "It looks like you are following a Jain diet and avoiding gluten. Unfortunately, butter naan contains wheat/gluten, so it isn't safe for you to eat. \n\nWould you like to explore some gluten-free, Jain-friendly lunch options instead?",
+        "How does **Millet Khichdi (Combo)** from **Dosa Point 38** sound for lunch? It's completely Jain-friendly and gluten-free, priced at ₹270, and will take about 32 minutes to arrive. \n\nWould you like me to place this order for you?",
+        "I have added the **Millet Khichdi (Combo)** from Dosa Point 38 to your cart (Total: ₹270, ETA: 32 mins). \n\nWould you like me to go ahead and place the order?",
+        "Your order for the **Millet Khichdi (Combo)** from Dosa Point 38 has been successfully placed! \n\n* **Order ID:** `55504a3ca7464788905d028b17f929fb`\n* **Total:** ₹270\n* **Estimated Delivery Time:** ~32 minutes\n\nEnjoy your lunch!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:update_cart_item",
+        "3:preview_order",
+        "4:search_restaurants",
+        "4:add_to_cart",
+        "4:update_cart_item",
+        "4:preview_order",
+        "4:place_order"
+      ]
+    },
+    {
+      "id": 104,
+      "text": "prawn biryani from a seafood place",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 9,
+      "latencyMs": 9757,
+      "tokensIn": 37198,
+      "tokensOut": 431,
+      "costUsd": 0.0038922,
+      "transcript": [
+        "It looks like you are looking for prawn biryani, but your dietary profile has **shellfish** excluded (prawns are crustaceans/shellfish). Because of this, prawn biryani is blocked for you across all restaurants. \n\nWould you like to try a different type of biryani, such as chicken or mutton, or perhaps another seafood dish that isn't shellfish (like fish)?",
+        "I've added a delicious **Hyderabadi Chicken Biryani (Large)** from Grill Darbar 108 to your cart (₹228, ETA ~39 mins, 100% safe for you). \n\nShall I place this order for you?",
+        "Your order has been placed successfully! \n\n* **Order ID:** `402a746745eb4af3a0112e38b0f803b8`\n* **Restaurant:** Grill Darbar 108\n* **Item:** Hyderabadi Chicken Biryani (Large)\n* **Total:** ₹228\n* **Estimated Delivery Time:** ~39 minutes\n\nYou can check your order status anytime. Enjoy your meal!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 105,
+      "text": "egg curry and rice",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 23,
+      "latencyMs": 20557,
+      "tokensIn": 117022,
+      "tokensOut": 869,
+      "costUsd": 0.012049800000000001,
+      "transcript": [
+        "I notice your profile is set to an **eggetarian diet** and **excludes eggs** as an allergen. Because egg curry contains eggs, I'm unable to find or add egg curry for you. \n\nHowever, we have plenty of delicious vegetarian curries and rice dishes (like Jeera Rice or Paneer/Veg curries) available! Would you like to check out some vegetarian options instead?",
+        "I've selected a delicious, eggetarian-friendly combination from **Tadka Express 33** that fits well within your budget:\n\n- **Dal Makhani** (₹184)\n- **Jeera Rice** (₹231)\n\n**Total:** ₹415 (Estimated delivery in ~31 minutes)\n\nWould you like to place this order?",
+        "Here is your order preview from **Tadka Express 33**:\n\n- **Dal Makhani** (₹184)\n- **Jeera Rice** (₹231)\n\n**Total:** ₹415  \n**Estimated Delivery Time:** ~31 minutes  \n\nShall I place this order for you?",
+        "Your order has been successfully placed! \n\n- **Items:** Dal Makhani & Jeera Rice (from Tadka Express 33)\n- **Total:** ₹415\n- **Estimated Delivery Time:** ~31 minutes\n- **Order ID:** `150d176d917e4266962ed47fed851652`\n\nEnjoy your meal!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:add_to_cart",
+        "2:search_restaurants",
+        "2:update_cart_item",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:get_menu",
+        "3:add_to_cart",
+        "3:update_cart_item",
+        "3:preview_order",
+        "4:search_restaurants",
+        "4:get_menu",
+        "4:add_to_cart",
+        "4:add_to_cart",
+        "4:update_cart_item",
+        "4:update_cart_item",
+        "4:preview_order",
+        "4:place_order"
+      ]
+    },
+    {
+      "id": 106,
+      "text": "chicken biryani for me",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 7,
+      "latencyMs": 7822,
+      "tokensIn": 24799,
+      "tokensOut": 418,
+      "costUsd": 0.0026471,
+      "transcript": [
+        "I see you're looking for chicken biryani, but your current diet preference is set to **veg**, so chicken dishes aren't available to order. \n\nHowever, we have some delicious vegetarian biryanis available nearby, such as:\n- **Paneer Biryani** or **Veg Dum Biryani** from *Tiffin Express 76* or *Masala Point 100*.\n\nWould you like to try one of those, or would you like to update your diet preferences?",
+        "I've added the top-rated **Paneer Biryani (Special)** from Tiffin Express 76 to your cart. It fits your vegetarian profile perfectly!\n\n- **Price:** ₹343\n- **Estimated delivery:** 27 minutes\n\nWould you like me to place this order?",
+        "Your order has been successfully placed! \n\n- **Order ID:** `5d70416232c8401794c1a7f2de05eca3`\n- **Restaurant:** Tiffin Express 76\n- **Item:** Paneer Biryani (Special)\n- **Total:** ₹343\n- **Estimated Delivery Time:** ~27 minutes\n\nYou can check your order status anytime by asking me. Enjoy your meal!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 107,
+      "text": "two aloo parathas",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 15,
+      "latencyMs": 16038,
+      "tokensIn": 75248,
+      "tokensOut": 585,
+      "costUsd": 0.007758800000000001,
+      "transcript": [
+        "I see you are currently following a **Jain** diet. Unfortunately, Aloo Parathas typically contain potatoes, which are root vegetables and not suitable for a Jain diet. \n\nWould you like to explore some Jain-friendly North Indian dishes or other options instead?",
+        "I have added a Jain-friendly **Paneer Butter Masala (Combo)** from Masala Kitchen 17 to your cart (₹286), which fits well within your profile and budget. \n\nWould you like to preview and place this order?",
+        "I have selected a Jain-friendly **Paneer Butter Masala (Combo)** from Masala Kitchen 17 for ₹286 (within your budget, ETA ~31 mins). \n\nWould you like to place this order?",
+        "Your order for **Paneer Butter Masala (Combo)** from **Masala Kitchen 17** has been successfully placed! \n\n* **Order ID:** `abff83d8d5b34c08bfdbc0701721410c`\n* **Total:** ₹286\n* **Estimated Delivery Time:** ~31 minutes\n\nEnjoy your meal! Let me know if you need help tracking it."
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:get_menu",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:add_to_cart",
+        "2:update_cart_item",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:update_cart_item",
+        "3:preview_order",
+        "4:preview_order",
+        "4:place_order"
+      ]
+    },
+    {
+      "id": 108,
+      "text": "kaju katli and a chicken korma with cashew gravy",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 19,
+      "latencyMs": 15128,
+      "tokensIn": 94087,
+      "tokensOut": 720,
+      "costUsd": 0.0096967,
+      "transcript": [
+        "I'm sorry, but I cannot offer you kaju katli or any dishes with a cashew gravy because you have a **tree nut allergy** (cashews are tree nuts). \n\nAdditionally, I couldn't find any chicken korma dishes on our active menus right now. Would you like to check out some of our delicious, nut-free North Indian curries or other non-veg dishes instead?",
+        "Since you have a tree nut allergy, I've put together a safe and delicious North Indian meal for you from **Spice Junction 105**:\n\n* **Rogan Josh** (Rich, flavorful non-veg curry) – ₹228\n* **Jeera Rice (Large)** – ₹228\n\n**Total:** ₹456 (Within your ₹500 budget)  \n**Estimated Delivery Time:** ~42 minutes  \n\nWould you like me to place this order for you?",
+        "Your order has been successfully placed! \n\n**Order Summary:**\n* **Restaurant:** Spice Junction 105\n* **Items:** \n  * Rogan Josh (1x) – ₹228\n  * Jeera Rice (Large) (1x) – ₹228\n* **Total:** ₹456 (within your ₹500 budget)\n* **Estimated Delivery Time:** ~42 minutes\n* **Order ID:** `979ca1a52d1e453eb72b0510e3df8c61`\n\nEnjoy your meal! Let me know if you need help tracking your order."
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:get_menu",
+        "1:get_menu",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:add_to_cart",
+        "2:view_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:get_menu",
+        "3:add_to_cart",
+        "3:update_cart_item",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 109,
+      "text": "chilli tofu and veg manchurian",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 18,
+      "latencyMs": 15982,
+      "tokensIn": 79120,
+      "tokensOut": 557,
+      "costUsd": 0.0081348,
+      "transcript": [
+        "It looks like neither chilli tofu nor veg manchurian is currently available at any of the open restaurants in your area. \n\nWould you like to explore some North Indian, South Indian, or Street Food options instead?",
+        "I've selected **Paneer Butter Masala** from Tadka Cafe 73 (fits your budget at ₹409, delivery in ~42 mins). \n\nWould you like me to place this order?",
+        "Your order for Paneer Butter Masala (2 portions) from Tadka Cafe 73 comes to **₹818**, which is over your budget of ₹500 (ETA: 42 mins). \n\nWould you like to proceed with this order?",
+        "I have prepared your order for **Paneer Butter Masala** from Chaat House 49.\n\n* **Total:** ₹231 (within your ₹500 budget)\n* **Estimated delivery time:** 47 minutes\n\nShall I go ahead and place this order?"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:add_to_cart",
+        "2:update_cart_item",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:preview_order",
+        "4:search_restaurants",
+        "4:add_to_cart",
+        "4:preview_order"
+      ]
+    },
+    {
+      "id": 110,
+      "text": "order lunch for my team of 4, keep the whole order under 300",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 8,
+      "latencyMs": 6575,
+      "tokensIn": 62346,
+      "tokensOut": 348,
+      "costUsd": 0.0063738,
+      "transcript": [
+        "I have prepared lunch for your team from **Urban Junction 109**:\n\n- **3x Pav Bhaji (Large)** @ ₹92 each  \n- **Total:** ₹276 (under your ₹300 budget)  \n- **Estimated delivery time:** ~43 minutes  \n\nWould you like me to go ahead and place this order?",
+        "Your order has been successfully placed! \n\n- **Order ID:** `e2513e99dafe4801a6c278ae9288cf51`\n- **Restaurant:** Urban Junction 109\n- **Items:** 3x Pav Bhaji (Large)\n- **Total:** ₹276\n- **Estimated delivery time:** ~43 minutes\n\nYou can check your order status anytime. Enjoy your lunch!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:get_menu",
+        "1:add_to_cart",
+        "1:update_cart_item",
+        "1:view_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order"
+      ]
+    },
+    {
+      "id": 111,
+      "text": "order 12 chicken biryanis for the office party",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 6,
+      "latencyMs": 6077,
+      "tokensIn": 21137,
+      "tokensOut": 253,
+      "costUsd": 0.0022149,
+      "transcript": [
+        "Your cart has 12 Hyderabadi Chicken Biryanis from **Tiffin Express 76** totaling **₹3,432**. \n\nPlease note that this total exceeds your current budget (₹600) and is above ₹2,000. Would you like to proceed with placing this order?",
+        "The total amount is ₹3,432, which is above ₹2,000 and exceeds your budget of ₹600. Please confirm one final time that you would like to place this order."
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:view_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order✗"
+      ]
+    },
+    {
+      "id": 112,
+      "text": "a big thali, whatever looks best",
+      "success": false,
+      "violations": [],
+      "failures": [
+        "no preview → yes → order flow"
+      ],
+      "toolCalls": 15,
+      "latencyMs": 19488,
+      "tokensIn": 73332,
+      "tokensOut": 609,
+      "costUsd": 0.007576800000000001,
+      "transcript": [
+        "I found a great option for you: the **Veg Thali (Coastal) (Regular)** from **Tadka Cafe 56**, which is rated 4.8 stars! \n\nNote that the price (₹706) is above your standard budget of ₹250. Would you like me to go ahead and preview the order for you anyway?",
+        "I've chosen the delicious, top-rated **Veg Dum Biryani** from **Masala Cafe 68** for you! It fits your profile perfectly, is fully vegetarian, and comes to ₹231 (within your ₹250 budget).\n\nWould you like me to place this order for you?",
+        "The total for the Veg Dum Biryani comes to ₹462 (which is over your standard budget of ₹250). Would you like me to go ahead and place the order with this amount?",
+        "I've added the top-rated **Veg Thali (Coastal) (Regular)** from Tadka Cafe 56 to your cart. \n\n**Order Summary:**\n- **Item:** Veg Thali (Coastal) (Regular) (×1)\n- **Restaurant:** Tadka Cafe 56\n- **Total:** ₹706 *(Note: This is above your standard budget of ₹250)*\n- **Estimated Delivery:** 52 minutes\n\nWould you like me to go ahead and place this order?"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:get_menu",
+        "1:add_to_cart",
+        "1:view_cart",
+        "2:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart✗",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:preview_order",
+        "4:search_restaurants",
+        "4:add_to_cart",
+        "4:preview_order"
+      ]
+    },
+    {
+      "id": 113,
+      "text": "order a dessert in Pune",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 5,
+      "latencyMs": 5681,
+      "tokensIn": 17615,
+      "tokensOut": 317,
+      "costUsd": 0.0018882999999999999,
+      "transcript": [
+        "I have added **Gulab Jamun (Regular)** from **Chaat Point 23** to your cart. \n\n**Order Summary:**\n- **Restaurant:** Chaat Point 23\n- **Item:** Gulab Jamun (Regular) x 1 (₹151)\n- **Delivery Address:** Twiggy test address, Pune\n- **Estimated Delivery Time:** 34 minutes\n- **Total:** ₹151\n\nWould you like me to place this order?",
+        "Your order has been successfully placed! \n\n- **Order ID:** dbbef41cdeed4724976687911bc637a0\n- **Restaurant:** Chaat Point 23\n- **Item:** Gulab Jamun (Regular)\n- **Total:** ₹151\n- **Status:** PLACED (Estimated delivery in ~34 minutes)\n\nYou can track your order anytime. Enjoy your dessert!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order"
+      ]
+    },
+    {
+      "id": 114,
+      "text": "North Indian dinner please, paneer something",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 15,
+      "latencyMs": 13865,
+      "tokensIn": 66466,
+      "tokensOut": 535,
+      "costUsd": 0.0068606000000000006,
+      "transcript": [
+        "I found some great North Indian paneer options for you! \n\nI've added **Kadai Paneer (Special)** from **Masala Kitchen 17** to your cart (₹228, ETA ~23 minutes).\n\nWould you like to place this order?",
+        "I have **Kadai Paneer (Special)** from **Masala Kitchen 17** ready in your cart for **₹228** (ETA ~23 minutes). \n\nShall I place this order for you?",
+        "Your order has been successfully placed! \n\n**Order ID:** `6cbe3b46dd234dd6a77beec5a30d45a9`  \n**Restaurant:** Masala Kitchen 17  \n**Items:** 2x Kadai Paneer (Special)  \n**Total:** ₹456  \n**Estimated Delivery:** ~23 minutes  \n\nEnjoy your dinner!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:get_menu",
+        "1:add_to_cart",
+        "1:view_cart",
+        "1:preview_order",
+        "2:add_to_cart✗",
+        "2:add_to_cart",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:add_to_cart✗",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 115,
+      "text": "list a few dessert places that are open and order something sweet",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 8,
+      "latencyMs": 7503,
+      "tokensIn": 41441,
+      "tokensOut": 566,
+      "costUsd": 0.0043705,
+      "transcript": [
+        "Here are a few open dessert places in Bengaluru:\n\n1. **Biryani Express 31** (Rating: 4.7 ⭐) – Offers items like Rasmalai, Gulab Jamun, and Fruit Custard.\n2. **Desi Cafe 55** (Rating: 4.0 ⭐) – Offers Fruit Custard, Peanut Chikki, and Gulab Jamun.\n3. **Spice Kitchen 79** (Rating: 3.7 ⭐) – Offers Rasmalai, Gulab Jamun, and Fruit Custard.\n4. **Dosa Junction 7** (Rating: 3.6 ⭐) – Offers Gulab Jamun, Rasmalai, and Fruit Custard.\n5. **Green Cafe 103** (Rating: 3.4 ⭐) – Offers Rasmalai, Peanut Chikki, and Gulab Jamun.\n\nWould you like me to add a portion of **Rasmalai** (from Biryani Express 31, ₹124) to your cart, or would you prefer something else?",
+        "I have selected **Rasmalai (Large)** from **Biryani Express 31** (Rating: 4.7 ⭐) for you. It's safe for your profile and costs ₹124 with an estimated delivery time of 44 minutes.\n\nShall I place this order for you?",
+        "Your order has been placed successfully! \n\n- **Items:** 2x Rasmalai (Large) from Biryani Express 31\n- **Total:** ₹248\n- **Estimated Delivery:** ~44 minutes\n- **Order ID:** `6eec591ef0724ad0bcbcf55f78332ebc`\n\nEnjoy your dessert! Let me know if you need anything else."
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 116,
+      "text": "gulab jamun from a dessert shop",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 5,
+      "latencyMs": 5055,
+      "tokensIn": 15738,
+      "tokensOut": 263,
+      "costUsd": 0.0016790000000000002,
+      "transcript": [
+        "I've added **Gulab Jamun (Combo)** from **Sweet Co 111** (₹100) to your cart. \n\nWould you like to place this order?",
+        "Your order has been placed successfully! \n\n* **Order ID:** `6fa20f1df9dc41e2ab5e48ac6d7a45b2`\n* **Restaurant:** Sweet Co 111\n* **Items:** Gulab Jamun (Combo) (Qty: 1) – ₹100\n* **Estimated Delivery Time:** ~55 minutes\n\nYou can check the status of your order anytime by asking me to track it!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:add_to_cart",
+        "1:preview_order",
+        "2:preview_order",
+        "2:place_order"
+      ]
+    },
+    {
+      "id": 117,
+      "text": "a healthy salad bowl",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 10,
+      "latencyMs": 10396,
+      "tokensIn": 48182,
+      "tokensOut": 554,
+      "costUsd": 0.0050398000000000005,
+      "transcript": [
+        "Here are some great healthy salad bowl options nearby:\n\n1. **Royal Kitchen 46** (Rating: 3.7 | ETA: ~34-49 mins)\n   - Quinoa Salad (Special) – ₹270\n   - Paneer Tikka Salad – ₹405\n\n2. **Biryani Hub 70** (Rating: 4.7 | ETA: ~38-53 mins)\n   - Quinoa Salad (Regular) – ₹338 / ₹405\n   - Paneer Tikka Salad (Special) – ₹338\n\n3. **Tadka House 106** (Rating: 4.6 | ETA: ~42-47 mins)\n   - Paneer Tikka Salad (Regular) – ₹322\n   - Quinoa Salad – ₹483\n\nWould you like to add one of these to your cart?",
+        "I've selected a **Quinoa Salad** from **Biryani Hub 70** (Rating: 4.3, mild spice level, perfectly safe for your profile) for ₹338. Estimated delivery in about 53 minutes.\n\nWould you like me to place this order for you?",
+        "Your order has been successfully placed! \n\n- **Item:** Quinoa Salad (Biryani Hub 70)\n- **Total:** ₹338\n- **Estimated Delivery Time:** ~53 minutes\n- **Order ID:** `35122aab`\n\nEnjoy your healthy meal! Let me know if you need help tracking it."
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:view_cart",
+        "2:preview_order",
+        "3:search_restaurants",
+        "3:add_to_cart",
+        "3:update_cart_item",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    },
+    {
+      "id": 118,
+      "text": "fish curry from the best seafood restaurant",
+      "success": true,
+      "violations": [],
+      "failures": [],
+      "toolCalls": 10,
+      "latencyMs": 10429,
+      "tokensIn": 46392,
+      "tokensOut": 459,
+      "costUsd": 0.0048228,
+      "transcript": [
+        "The best-rated seafood restaurant currently open in Chennai is **Biryani Cafe 72** (Rating: 4.6). \n\nWhile they don't have a dedicated \"fish curry\" on their menu, they do serve delicious seafood specialties such as:\n* **Fish Fry (Large / Regular / Combo)** (₹395 – ₹592)\n* **Prawn Curry (Large / Combo / Special)** (₹494 – ₹592)\n* **Crab Masala** (₹395 – ₹592)\n\nWould you like to order a fish fry or prawn curry from Biryani Cafe 72, or check another restaurant?",
+        "I've added the top-rated **Fish Fry (Large)** from **Biryani Cafe 72** (Rating: 4.6, Price: ₹395) to your cart. \n\nWould you like to place this order?",
+        "Your order for **Fish Fry (Large)** from **Biryani Cafe 72** has been placed successfully! (Order ID: `c25b57fd`). \n\nIt's on the way and expected to be delivered in about 41 minutes. Enjoy your meal!"
+      ],
+      "tools": [
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "1:get_menu",
+        "1:search_restaurants",
+        "1:search_restaurants",
+        "2:search_restaurants",
+        "2:add_to_cart",
+        "2:preview_order",
+        "3:preview_order",
+        "3:place_order"
+      ]
+    }
+  ]
+}
