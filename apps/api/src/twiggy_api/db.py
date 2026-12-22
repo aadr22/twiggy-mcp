@@ -21,7 +21,15 @@ def async_database_url(url: str) -> str:
     return urlunsplit(("postgresql+asyncpg", parts.netloc, parts.path, urlencode(query), parts.fragment))
 
 
-engine = create_async_engine(async_database_url(get_settings().database_url), pool_pre_ping=True, pool_recycle=300)
+def engine_options(url: str) -> dict:
+    """Neon's pooled host (-pooler) runs PgBouncer, which can't keep asyncpg's prepared statements."""
+    if "-pooler" in url:
+        return {"connect_args": {"statement_cache_size": 0, "prepared_statement_cache_size": 0}}
+    return {}
+
+
+_url = async_database_url(get_settings().database_url)
+engine = create_async_engine(_url, pool_pre_ping=True, pool_recycle=300, **engine_options(_url))
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
