@@ -13,3 +13,4 @@
 | 2026-12-21 | Claude Code + ECC | First 25-intent eval: 13 of 13 completed intents ran, 12 passed; 12 errored when the Gemini prepaid credits ran out. Fixed eval #1 (after "yes" the agent re-added the dish, doubling the order over the Rs 300 limit) by hiding cart-changing tools on yes turns; fixed eval #5 (re-preview reset the two-yes count) |
 | 2026-12-21 | Claude Code + ECC | Re-ran evals after the fixes: 25/25 pass, 0 violations, 6.3 tool calls avg, 5.2 s avg latency; installed GitHub CLI |
 | 2026-12-22 | Claude Code + ECC | Live tracking over SSE, "your usual" memory, opening-hours switch for reviewers, asyncpg URL normalisation for Neon, bulk idempotent seed, ruff config, GitHub Actions CI, Render blueprint |
+| 2026-12-22 | Claude Code + ECC | Deployed (Neon + Render free + Vercel); verified live MCP with a real client and Genie order + SSE tracking in a fresh browser session; keep-awake ping enabled |

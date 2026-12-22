@@ -11,7 +11,7 @@ Twiggy's own chat (**Genie**) and get it right, safely.
 | Genie web agent | Next.js 16, Vercel AI SDK 7 (MCP client), Gemini | `apps/web` |
 | Evals | TypeScript runner over `data/intents.json` | `apps/web/evals/run.ts` → `evals/RESULTS.md` |
 
-**Live:** Genie: _TBD_ · API: https://twiggy-api-tg4t.onrender.com ([docs](https://twiggy-api-tg4t.onrender.com/docs)) · MCP: `https://twiggy-api-tg4t.onrender.com/mcp`
+**Live:** Genie: https://twiggy-mcp.vercel.app · API: https://twiggy-api-tg4t.onrender.com ([docs](https://twiggy-api-tg4t.onrender.com/docs)) · MCP: `https://twiggy-api-tg4t.onrender.com/mcp`
 
 Design, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -158,7 +158,7 @@ restaurant serves paneer biryani).
 | G2 Preference memory from past orders | ✅ "order my usual" reorders your most frequent dish (re-checked for safety); `get_order_history` tool |
 | G3 Live order tracking in chat | ✅ Server-Sent Events: `GET /api/orders/{id}/events` pushes each status change to the panel |
 | Bonus: Hinglish | 🟡 understood; yes-gate accepts "haan / theek hai / kar do" |
-| Deployment | ⏳ |
+| Deployment | ✅ Genie on Vercel, API + MCP on Render (free, kept awake), Postgres on Neon |
 
 ## AI usage log
 
