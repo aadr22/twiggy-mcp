@@ -92,6 +92,7 @@ npm run dev                        # http://localhost:3000
 | `DATABASE_URL` | API | `postgresql+asyncpg://…` in production, SQLite by default |
 | `JWT_SECRET` | API | 32+ random bytes; signs user tokens |
 | `SIM_SPEED` | API | Order simulator speed-up (default 10×) |
+| `ENFORCE_OPENING_HOURS` | API | `true` locally; `false` on the demo deploy so reviewers can order at any hour (restaurants with `is_open=false` are always refused) |
 | `TWIGGY_API_URL` | Web | Base URL of the API |
 | `GEMINI_API_KEY` | Web | LLM key |
 | `GENIE_MODEL` | Web | Default `gemini-flash-lite-latest` |
@@ -99,9 +100,18 @@ npm run dev                        # http://localhost:3000
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client (34 tests)
-cd apps/web && npm test           # Genie code gates (21 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking (41 tests)
+cd apps/web && npm test           # Genie code gates and preference memory (28 tests)
 ```
+
+## Deploy
+
+- **API + MCP (Render):** New → Blueprint → this repo (`render.yaml`). Paste a Neon `DATABASE_URL`
+  (plain `postgresql://…?sslmode=require` is fine; it is converted for asyncpg). `JWT_SECRET` is
+  generated. The start command seeds the catalogue and demo users idempotently.
+- **Genie (Vercel):** import the repo, root directory `apps/web`, env `TWIGGY_API_URL`,
+  `GEMINI_API_KEY`, `GENIE_MODEL`.
+- CI (`.github/workflows/ci.yml`) runs ruff + pytest and tsc + eslint + vitest + `next build` on every push.
 
 ## Evals
 
@@ -141,8 +151,8 @@ restaurant serves paneer biryani).
 | M5 Guardrails in code (allergen, diet, ₹2,000, injected text) | ✅ |
 | M6 Evals (25+ intents, success / violations / tool calls / latency / cost) | ✅ |
 | G1 Streaming replies with readable tool-call trace | ✅ |
-| G2 Preference memory from past orders | 🟡 `get_order_history` tool; no proactive "your usual" yet |
-| G3 Live order tracking in chat | 🟡 cart panel polls every 5 s (no SSE yet) |
+| G2 Preference memory from past orders | ✅ "order my usual" reorders your most frequent dish (re-checked for safety); `get_order_history` tool |
+| G3 Live order tracking in chat | ✅ Server-Sent Events: `GET /api/orders/{id}/events` pushes each status change to the panel |
 | Bonus: Hinglish | 🟡 understood; yes-gate accepts "haan / theek hai / kar do" |
 | Deployment | ⏳ |
 

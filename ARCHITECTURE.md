@@ -93,7 +93,7 @@ Dataset ids are kept as primary keys (`R001`, `D0001`), as the test suite expect
 | Choice | Why | Cost / what we'd change at scale |
 |---|---|---|
 | Python FastAPI + Python MCP SDK, TypeScript Genie | Pydantic models give both REST and MCP typed schemas from one definition; Genie uses the AI SDK's MCP client | Two languages; the MCP output schemas are the contract between them |
-| Stateless MCP (`stateless_http`, JSON responses) | Any instance can serve any request; no sticky sessions; simple for serverless-ish hosts | No server-initiated notifications over MCP; live tracking in Genie polls instead |
+| Stateless MCP (`stateless_http`, JSON responses) | Any instance can serve any request; no sticky sessions; simple for serverless-ish hosts | No server-initiated notifications over MCP; live tracking uses a separate SSE endpoint, which re-reads the derived status every 2 s with a short transaction per tick (no held connections, any instance can serve it) |
 | Postgres only, no Redis | One store is easier to run, back up (Neon point-in-time restore) and reason about | At high scale: Redis for rate limits and pub/sub for push tracking (SSE) |
 | Derived order status | Restart-safe, no worker | Real kitchens need event-driven updates; we'd add an `order_events` table and a worker |
 | JWT bearer tokens (HS256, 7 days) | Same token works for REST, MCP and the eval contract | No revocation list; we'd add short-lived tokens + refresh, or OAuth 2.1 for public MCP clients |
