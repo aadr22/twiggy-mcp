@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30))
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
@@ -92,10 +92,13 @@ def within_hours(open_hours: str, minute_of_day: int) -> bool:
     return minute_of_day >= start or minute_of_day < end  # crosses midnight
 
 
-def accepting_orders(is_open: bool, open_hours: str, now: datetime | None = None) -> bool:
+def accepting_orders(is_open: bool, open_hours: str, now: datetime | None = None, enforce_hours: bool = True) -> bool:
+    """`is_open` is always enforced; the opening-hours window can be switched off for demos and tests."""
     if not is_open:
         return False
-    local = (now or datetime.now(timezone.utc)).astimezone(IST)
+    if not enforce_hours:
+        return True
+    local = (now or datetime.now(UTC)).astimezone(IST)
     return within_hours(open_hours, local.hour * 60 + local.minute)
 
 

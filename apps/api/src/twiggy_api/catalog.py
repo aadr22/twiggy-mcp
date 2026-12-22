@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from . import rules
+from .config import get_settings
 from .errors import TwiggyError
 from .models import Dish, Restaurant, User
 from .schemas import DishOut, MenuOut, RestaurantOut, SearchOut, UntrustedText
@@ -39,7 +40,8 @@ def restaurant_view(r: Restaurant, user: User, now: datetime | None = None,
     return RestaurantOut(
         id=r.id, name=r.name, city=r.city, cuisine=r.cuisine, rating=r.rating,
         price_band=r.price_band, open_hours=r.open_hours,
-        accepting_orders=rules.accepting_orders(r.is_open, r.open_hours, now),
+        accepting_orders=rules.accepting_orders(r.is_open, r.open_hours, now,
+                                                enforce_hours=get_settings().enforce_opening_hours),
         distance_km=round(distance, 1), min_eta_minutes=rules.eta_minutes(min_prep, distance),
         description=UntrustedText(**rules.wrap_untrusted(r.description)),
         matching_dishes=matching or [],

@@ -44,7 +44,7 @@ async def test_unauthenticated_mcp_is_401(client):
 async def test_required_tools_with_schemas(client):
     async with mcp_session(await _token(client)) as s:
         tools = {t.name: t for t in (await s.list_tools()).tools}
-    assert REQUIRED <= tools.keys()
+    assert tools.keys() >= REQUIRED
     assert all(tools[n].output_schema and tools[n].input_schema for n in REQUIRED)
 
 

@@ -9,9 +9,8 @@ import json
 import sys
 from pathlib import Path
 
-from sqlalchemy.ext.asyncio import AsyncEngine
-
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from .auth import create_user
 from .db import SessionLocal, engine
@@ -43,12 +42,14 @@ async def seed(data_dir: Path = DEFAULT_DATA_DIR) -> tuple[int, int]:
     restaurants = _load(data_dir / "restaurants.json")
     dishes = _load(data_dir / "dishes.json")
     await create_schema(engine)
+    # Insert only rows that are missing, in bulk: re-running on every deploy start is a single
+    # id query when the catalogue is already loaded, instead of 3,000 round trips to a remote DB.
     async with SessionLocal() as session, session.begin():
-        for r in restaurants:
-            await session.merge(Restaurant(**r))
+        have_r = set(await session.scalars(select(Restaurant.id)))
+        session.add_all(Restaurant(**r) for r in restaurants if r["id"] not in have_r)
         await session.flush()
-        for d in dishes:
-            await session.merge(Dish(**d))
+        have_d = set(await session.scalars(select(Dish.id)))
+        session.add_all(Dish(**d) for d in dishes if d["id"] not in have_d)
     async with SessionLocal() as session, session.begin():
         for email, profile in DEMO_USERS:
             if not await session.scalar(select(User.id).where(User.email == email)):

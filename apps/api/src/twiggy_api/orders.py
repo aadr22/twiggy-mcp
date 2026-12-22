@@ -5,7 +5,7 @@ that it belongs to the caller, is unused, unexpired and matches the cart exactly
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,11 +24,11 @@ CANCELLABLE = ("PLACED", "ACCEPTED")
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 async def preview(session: AsyncSession, user: User) -> PreviewOut:
@@ -36,7 +36,8 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     if not cart.items:
         raise TwiggyError("empty_cart", "Your cart is empty.", status=409)
     restaurant = await get_restaurant(session, cart.restaurant_id or "")
-    if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours):
+    if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
+                                  enforce_hours=get_settings().enforce_opening_hours):
         raise TwiggyError("restaurant_closed", f"{restaurant.name} is not taking orders right now.", status=409)
     for line in cart.items:  # profile may have changed since items were added
         dish = await session.get(Dish, line.dish_id)
@@ -90,7 +91,8 @@ async def place(session: AsyncSession, user: User, confirmation_id: str, *,
                           f"₹{cart.total} is above the user's budget of ₹{user.budget} "
                           "(confirm_over_budget=true after the user agrees).", status=409, total=cart.total)
     restaurant = await get_restaurant(session, cart.restaurant_id or "")
-    if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours):
+    if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
+                                  enforce_hours=get_settings().enforce_opening_hours):
         raise TwiggyError("restaurant_closed", f"{restaurant.name} is not taking orders right now.", status=409)
     prep = max(d.prep_minutes for d in restaurant.dishes if d.id in {i.dish_id for i in cart.items})
     order = Order(user_id=user.id, restaurant_id=restaurant.id, confirmation_id=conf.id,

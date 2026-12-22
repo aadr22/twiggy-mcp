@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     high_value_threshold_inr: int = 2000
     # Order simulator: simulated minutes per real minute (10 => a 40 min order completes in 4 min).
     sim_speed: float = 10.0
+    # Off lets reviewers order at any hour; the is_open flag (closed restaurants) is always enforced.
+    enforce_opening_hours: bool = True
     gemini_api_key: str = ""
 
 

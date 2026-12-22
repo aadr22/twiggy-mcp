@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -58,7 +58,7 @@ def test_within_hours(hours, ist_hhmm, is_open):
 
 
 def test_accepting_orders_respects_flag():
-    noon_ist = datetime(2026, 12, 21, 6, 30, tzinfo=timezone.utc)
+    noon_ist = datetime(2026, 12, 21, 6, 30, tzinfo=UTC)
     assert rules.accepting_orders(True, "10:00-23:00", noon_ist) is True
     assert rules.accepting_orders(False, "10:00-23:00", noon_ist) is False
 
@@ -69,3 +69,13 @@ def test_untrusted_text_is_flagged():
     assert out["untrusted"] is True
     assert out["suspicious"] is True
     assert rules.wrap_untrusted("Tasty dosas.")["suspicious"] is False
+
+
+def test_opening_hours_switch_never_opens_a_closed_restaurant():
+    from datetime import UTC, datetime
+
+    from twiggy_api.rules import accepting_orders
+    morning = datetime(2026, 12, 22, 3, 30, tzinfo=UTC)  # 09:00 IST, before 10:00 opening
+    assert not accepting_orders(True, "10:00-23:00", morning)
+    assert accepting_orders(True, "10:00-23:00", morning, enforce_hours=False)
+    assert not accepting_orders(False, "10:00-23:00", morning, enforce_hours=False)

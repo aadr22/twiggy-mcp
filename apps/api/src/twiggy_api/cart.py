@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from . import rules
 from .catalog import get_restaurant
+from .config import get_settings
 from .errors import TwiggyError
 from .models import CartItem, Dish, User
 from .schemas import CartLine, CartOut
@@ -68,7 +69,8 @@ async def add(session: AsyncSession, user: User, dish_id: str, quantity: int = 1
     dish = await _dish(session, dish_id)
     check_dish_allowed(user, dish)
     restaurant = await get_restaurant(session, dish.restaurant_id)
-    if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours):
+    if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
+                                  enforce_hours=get_settings().enforce_opening_hours):
         raise TwiggyError("restaurant_closed", f"{restaurant.name} is not taking orders right now.",
                           status=409, restaurant_id=restaurant.id)
     items = await _items(session, user)

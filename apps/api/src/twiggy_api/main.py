@@ -8,10 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .api import router
-from .errors import TwiggyError
-from .seed import create_schema
 from .db import engine
+from .errors import TwiggyError
 from .mcp_server import build_mcp_app, mcp
+from .seed import create_schema
 
 
 @asynccontextmanager

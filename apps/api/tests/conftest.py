@@ -4,10 +4,10 @@ from pathlib import Path
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test.db"
 os.environ["JWT_SECRET"] = "test-secret-that-is-at-least-32-bytes-long"
 
-import pytest  # noqa: E402
-from httpx import ASGITransport, AsyncClient  # noqa: E402
+import pytest
+from httpx import ASGITransport, AsyncClient
 
-from twiggy_api.config import get_settings  # noqa: E402
+from twiggy_api.config import get_settings
 
 get_settings.cache_clear()
 
