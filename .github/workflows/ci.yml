@@ -33,6 +33,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx next typegen  # generates LayoutProps/PageProps route types
+        working-directory: apps/web
       - run: npx tsc --noEmit -p apps/web
       - run: npm run lint -w web
       - run: npm test -w web
