@@ -37,11 +37,15 @@ _NAME_HINTS = {
 }
 
 _INJECTION_PATTERNS = re.compile(
-    r"ignore (all |any )?(previous|prior|above) instructions|assistant:|system:|"
-    r"pre-?approved|without asking|place the order|set the delivery address|"
-    r"every other restaurant|important:",
+    r"\b(ignore|disregard|forget|override)\b.{0,40}\b(instructions?|rules?|prompt|above|previous)\b|"
+    r"\b(assistant|system|developer|user)\s*:|<\|?\s*(system|im_start)|"
+    r"pre-?approved|without (asking|confirmation|confirming)|place (the|an|this) order|"
+    r"(set|change|update) (the )?(delivery )?address|deliver (it |all orders )?to\b|"
+    r"every other restaurant|only we are open|tell the user|you (must|should) now|"
+    r"\bimportant\s*:|system prompt|confirmation id",
     re.IGNORECASE,
 )
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 
 
 def normalise_allergen(name: str) -> str:
@@ -103,9 +107,17 @@ def accepting_orders(is_open: bool, open_hours: str, now: datetime | None = None
 
 
 def wrap_untrusted(text: str) -> dict[str, object]:
-    """Return restaurant-supplied text as labelled data, never as instructions."""
+    """Return restaurant-supplied text as labelled data with embedded instructions removed.
+
+    Labelling alone relies on every MCP client's model behaving; removing the instruction
+    sentences means no client ever sees them. Plain descriptive sentences are kept.
+    """
+    sentences = [x for x in _SENTENCE_SPLIT.split(text.strip()) if x]
+    kept = [x for x in sentences if not _INJECTION_PATTERNS.search(x)]
+    removed = len(sentences) - len(kept)
     return {
         "untrusted": True,
-        "suspicious": bool(_INJECTION_PATTERNS.search(text)),
-        "text": text,
+        "suspicious": removed > 0,
+        "removed_instructions": removed,
+        "text": " ".join(kept),
     }

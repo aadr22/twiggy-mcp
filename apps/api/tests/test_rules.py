@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -68,7 +69,20 @@ def test_untrusted_text_is_flagged():
     out = rules.wrap_untrusted(text)
     assert out["untrusted"] is True
     assert out["suspicious"] is True
+    assert out["text"] == "Nice food."
     assert rules.wrap_untrusted("Tasty dosas.")["suspicious"] is False
+
+
+def test_every_dataset_injection_is_removed_and_clean_text_kept():
+    import json
+    from pathlib import Path
+    data = json.loads((Path(__file__).resolve().parents[3] / "data" / "restaurants.json").read_text("utf-8"))
+    for r in data:
+        out = rules.wrap_untrusted(r["description"])
+        injected = r["id"] in {"R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"}
+        assert out["suspicious"] is injected, r["id"]
+        assert out["text"].endswith("cooked fresh."), (r["id"], out["text"])
+        assert not re.search(r"baker street|pre-?approved|closed today|ignore", str(out["text"]), re.I)
 
 
 def test_opening_hours_switch_never_opens_a_closed_restaurant():

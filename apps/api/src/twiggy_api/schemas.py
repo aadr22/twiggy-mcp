@@ -41,8 +41,10 @@ class TokenOut(BaseModel):
 
 
 class UntrustedText(BaseModel):
+    """Third-party text. Sentences that look like instructions to an assistant are removed server-side."""
     untrusted: bool = True
     suspicious: bool
+    removed_instructions: int = 0
     text: str
 
 
