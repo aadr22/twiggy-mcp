@@ -1,11 +1,11 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createMCPClient } from "@ai-sdk/mcp";
 import { isStepCount } from "ai";
-import { gatedTools, highValueConfirmed, systemPrompt, type TurnSummary } from "./agent";
+import { finalStepMustAnswer, gatedTools, highValueConfirmed, systemPrompt, type TurnSummary } from "./agent";
 import type { Profile } from "./backend";
 import { findUsual, usualPromptLine, type PastOrder } from "./usual";
 
-export const MAX_STEPS = 8;
+export const MAX_STEPS = 10;
 export const MODEL_ID = process.env.GENIE_MODEL ?? "gemini-flash-lite-latest";
 
 /** Everything one Genie turn needs: model, system prompt and the gated MCP tool set. Shared by the
@@ -35,6 +35,7 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
     system: systemPrompt(profile, new Date(), usualPromptLine(findUsual(past))),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
+    prepareStep: finalStepMustAnswer(MAX_STEPS),
     close: () => mcp.close(),
   };
 }

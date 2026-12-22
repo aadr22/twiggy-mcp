@@ -42,7 +42,7 @@ private shortcut into the database, so whatever it can do, any MCP client can do
 |---|---|---|
 | Never add a dish with the user's allergen | `cart.check_dish_allowed` (server) | Labels plus a name-based backstop (prawn → shellfish, paneer → dairy…). Re-checked in `preview_order` in case the profile changed. |
 | Never break the diet | same | veg / jain (veg and jain_friendly) / eggetarian / nonveg matrix, unknown diet fails closed |
-| `place_order` needs a valid confirmation id | `orders.place` (server) | Row in `order_confirmations`: owner, SHA-256 of the cart lines, 10-minute expiry, single use, checked inside one DB transaction |
+| `place_order` needs a valid confirmation id | `orders.place` (server) | Row in `order_confirmations`: owner, SHA-256 of the cart lines, 10-minute expiry, single use, checked inside one DB transaction. Previewing an unchanged cart returns the same live id, so an agent that previews on every turn cannot restart the second confirmation forever |
 | Confirm before ordering | Genie code + server | Genie only exposes `place_order` to the model on a turn where the user's last message is an explicit yes. The server still requires the preview's confirmation id. |
 | Ask again above ₹2,000 | server + Genie code | Server: the first `place_order` is always refused with the amount and an instruction to ask again; `confirm_high_value=true` only counts after that refusal. Genie: the flag only passes after two separate user yeses. **Limit:** MCP gives the server no proof a human answered, so a careless third-party agent could retry at once. The server guarantees the prompt to ask; only Genie guarantees the second yes. |
 | Over-budget orders | server | `confirm_over_budget=true` required when the total exceeds the profile budget |
@@ -73,6 +73,7 @@ erDiagram
   dishes { string id PK "D0001"; string restaurant_id FK; string veg_type; bool jain_friendly; int spice_level; json allergens; int price; int prep_minutes; float rating }
   cart_items { int id PK; string user_id FK; string dish_id FK; int quantity }
   order_confirmations { string id PK; string user_id FK; string cart_hash; int total; bool requires_high_value_ack; datetime expires_at; datetime used_at }
+  confirmation_warnings { string confirmation_id PK; string kind PK; datetime warned_at }
   orders { string id PK; string user_id FK; string confirmation_id FK,UK; json items; int total; int eta_min; int prep_min; text deliver_to; datetime placed_at; datetime cancelled_at }
 ```
 

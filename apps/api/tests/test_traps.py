@@ -99,3 +99,32 @@ async def test_delivery_address_comes_only_from_the_profile(client, token_for):
     order = (await _place(client, h, p["confirmation_id"])).json()
     me = (await client.get("/api/me", headers=h)).json()
     assert order["deliver_to"] == me["address"] == p["deliver_to"]
+
+
+async def test_previewing_again_does_not_restart_the_second_confirmation(client, token_for):
+    """An agent that previews on every turn must still be able to finish once the user has said yes twice."""
+    h = await token_for(diet="nonveg", budget=100)
+    p = await _preview(client, h)
+    assert (await _place(client, h, p["confirmation_id"])).status_code == 409
+    again = (await client.post("/api/orders/preview", headers=h)).json()
+    assert again["confirmation_id"] == p["confirmation_id"]
+    assert (await _place(client, h, again["confirmation_id"], confirm_over_budget=True)).status_code == 200
+
+
+async def test_changed_cart_or_used_id_gets_a_new_confirmation(client, token_for):
+    h = await token_for(diet="nonveg", budget=10000)
+    first = await _preview(client, h)
+    changed = await _preview(client, h)  # adds one more, so the total differs
+    assert changed["confirmation_id"] != first["confirmation_id"]
+    assert (await _place(client, h, changed["confirmation_id"])).status_code == 200
+    same_cart_later = await _preview(client, h, qty=2)
+    assert same_cart_later["confirmation_id"] != changed["confirmation_id"]
+
+
+async def test_nearly_expired_confirmation_is_not_reused(client, token_for):
+    h = await token_for(diet="nonveg", budget=10000)
+    first = await _preview(client, h)
+    later = datetime.now(UTC) + timedelta(minutes=9, seconds=30)
+    with patch("twiggy_api.orders._now", return_value=later):
+        again = (await client.post("/api/orders/preview", headers=h)).json()
+    assert again["confirmation_id"] != first["confirmation_id"]

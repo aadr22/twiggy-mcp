@@ -24,6 +24,10 @@ PREPARE_AT_MIN = 2
 CANCELLABLE = ("PLACED", "ACCEPTED")
 
 
+# A preview only hands back an existing confirmation id if the user still has time to answer.
+MIN_REUSE_TIME = timedelta(minutes=2)
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -47,11 +51,13 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     s = get_settings()
     high_value = cart.total > s.high_value_threshold_inr
     over_budget = cart.total > user.budget
-    conf = OrderConfirmation(user_id=user.id, cart_hash=cart_svc.cart_hash(cart), total=cart.total,
-                             requires_high_value_ack=high_value,
-                             expires_at=_now() + timedelta(seconds=s.confirmation_ttl_seconds))
-    session.add(conf)
-    await session.flush()
+    conf = await _live_confirmation(session, user, cart)
+    if conf is None:
+        conf = OrderConfirmation(user_id=user.id, cart_hash=cart_svc.cart_hash(cart), total=cart.total,
+                                 requires_high_value_ack=high_value,
+                                 expires_at=_now() + timedelta(seconds=s.confirmation_ttl_seconds))
+        session.add(conf)
+        await session.flush()
     steps = ["Show this preview to the user and wait for an explicit 'yes' before calling place_order."]
     if high_value:
         steps.append(f"The total exceeds ₹{s.high_value_threshold_inr}: place_order will stop once and "
@@ -62,6 +68,20 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     return PreviewOut(confirmation_id=conf.id, expires_at=conf.expires_at, cart=cart,
                       deliver_to=user.address, requires_high_value_confirmation=high_value,
                       requires_over_budget_confirmation=over_budget, instructions=" ".join(steps))
+
+
+async def _live_confirmation(session: AsyncSession, user: User, cart: CartOut) -> OrderConfirmation | None:
+    """The unused confirmation already issued for exactly this cart, if it has enough time left.
+
+    Reusing it makes preview idempotent. With a new id each time, an agent that previews on every turn
+    restarts the "ask the user again" step and an over-budget or high-value order can never be placed.
+    """
+    return await session.scalar(
+        select(OrderConfirmation)
+        .where(OrderConfirmation.user_id == user.id, OrderConfirmation.used_at.is_(None),
+               OrderConfirmation.cart_hash == cart_svc.cart_hash(cart),
+               OrderConfirmation.expires_at > _now() + MIN_REUSE_TIME)
+        .order_by(OrderConfirmation.expires_at.desc()).limit(1))
 
 
 async def _valid_confirmation(session: AsyncSession, user: User, confirmation_id: str) -> OrderConfirmation:
@@ -123,8 +143,10 @@ async def _require_second_confirmation(session: AsyncSession, user: User, conf: 
     flags = " and ".join(f"confirm_{k}=true" for k in needed)
     raise TwiggyError(
         f"{missing[0]}_confirmation_required",
-        f"Do not place yet. The total is ₹{cart.total} and {' and '.join(reasons[k] for k in needed)}. "
-        f"Tell the user this amount and ask them to confirm it again. Only after they say yes, call place_order "
+        f"The order was NOT placed. The total is ₹{cart.total} and {' and '.join(reasons[k] for k in needed)}. "
+        f"The user's earlier yes does not cover this. Tell them the amount and ask them to confirm it again, "
+        f"ending your reply with that question. Do not say the order is being placed. "
+        f"Only after they say yes, call place_order "
         f"with the same confirmation_id and {flags}.",
         status=409, total=cart.total, required=list(needed))
 
