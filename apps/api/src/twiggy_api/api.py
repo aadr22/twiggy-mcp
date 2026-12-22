@@ -11,6 +11,7 @@ from .deps import current_user, tx
 from .errors import TwiggyError
 from .events import order_events, order_reader
 from .models import User
+from .ratelimit import limit
 from .schemas import (
     CartOut,
     EvalTokenIn,
@@ -27,21 +28,21 @@ from .schemas import (
 router = APIRouter(prefix="/api")
 
 
-@router.post("/eval/token", response_model=TokenOut, tags=["eval"])
+@router.post("/eval/token", response_model=TokenOut, tags=["eval"], dependencies=[Depends(limit("eval_token", 120))])
 async def eval_token(body: EvalTokenIn, session: AsyncSession = Depends(tx)) -> TokenOut:
     """Required contract: create a fresh user with this profile and return an MCP bearer token."""
     user = await auth.create_user(session, Profile(**body.model_dump()))
     return TokenOut(token=auth.issue_token(user.id))
 
 
-@router.post("/auth/signup", response_model=TokenOut, tags=["auth"])
+@router.post("/auth/signup", response_model=TokenOut, tags=["auth"], dependencies=[Depends(limit("signup", 20))])
 async def signup(body: SignupIn, session: AsyncSession = Depends(tx)) -> TokenOut:
     profile = Profile(**body.model_dump(exclude={"email", "password"}))
     user = await auth.create_user(session, profile, email=body.email, password=body.password)
     return TokenOut(token=auth.issue_token(user.id))
 
 
-@router.post("/auth/login", response_model=TokenOut, tags=["auth"])
+@router.post("/auth/login", response_model=TokenOut, tags=["auth"], dependencies=[Depends(limit("login", 20))])
 async def login(body: LoginIn, session: AsyncSession = Depends(tx)) -> TokenOut:
     from sqlalchemy import func, select
 

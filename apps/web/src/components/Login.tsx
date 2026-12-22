@@ -86,9 +86,16 @@ export default function Login() {
       <button disabled={busy} onClick={() => submit(mode)} className="rounded-lg bg-orange-500 py-2 font-semibold text-white disabled:opacity-50">
         {mode === "signup" ? "Create account" : "Log in"}
       </button>
-      <button disabled={busy} onClick={() => submit("demo")} className="text-sm text-zinc-500 underline">
-        Try instantly as a guest (uses the diet, city and allergens above)
-      </button>
+      {mode === "signup" ? (
+        <button disabled={busy} onClick={() => submit("demo")} className="text-sm text-zinc-500 underline">
+          Try instantly as a guest (uses the diet, city and allergens above)
+        </button>
+      ) : (
+        // The profile fields only show in sign-up mode, so send guests there to pick their diet first.
+        <button onClick={() => setMode("signup")} className="text-sm text-zinc-500 underline">
+          No account? Try as a guest
+        </button>
+      )}
     </main>
   );
 }
