@@ -17,6 +17,11 @@ async def tx() -> AsyncIterator[AsyncSession]:
         yield session
 
 
+# scope="function" commits before the response is sent. FastAPI's default runs the commit afterwards, so a
+# client could use a new token before its user was saved, or be told "ok" about a write that then failed.
+DB = Depends(tx, scope="function")
+
+
 def bearer(authorization: str | None) -> str:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise TwiggyError("unauthorized", "Missing bearer token.", status=401)
@@ -24,5 +29,8 @@ def bearer(authorization: str | None) -> str:
 
 
 async def current_user(authorization: str | None = Header(default=None),
-                       session: AsyncSession = Depends(tx)) -> User:
+                       session: AsyncSession = DB) -> User:
     return await user_from_token(session, bearer(authorization))
+
+
+CURRENT_USER = Depends(current_user, scope="function")
