@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
-import { finalStepMustAnswer } from "../agent";
+import { stepRules } from "../agent";
 import { awaitingYes, toolDetail, toolFailure } from "../toolParts";
 
 const refusal = { isError: true, content: [{ text: 'Error executing tool place_order: {"error":"x","message":"Ask again."}' }] };
@@ -36,10 +36,13 @@ describe("toolDetail", () => {
   });
 });
 
-describe("finalStepMustAnswer", () => {
+describe("stepRules", () => {
   it("turns tools off only on the last step", () => {
-    const step = finalStepMustAnswer(10);
-    expect(step({ stepNumber: 8 })).toEqual({});
-    expect(step({ stepNumber: 9 })).toEqual({ toolChoice: "none" });
+    expect(stepRules(10, false)({ stepNumber: 0 })).toEqual({});
+    expect(stepRules(10, false)({ stepNumber: 9 })).toEqual({ toolChoice: "none" });
+  });
+  it("a yes to a waiting preview goes straight to place_order", () => {
+    expect(stepRules(10, true)({ stepNumber: 0 })).toEqual({ toolChoice: { type: "tool", toolName: "place_order" } });
+    expect(stepRules(10, true)({ stepNumber: 1 })).toEqual({});
   });
 });
