@@ -100,8 +100,8 @@ npm run dev                        # http://localhost:3000
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits (58 tests)
-cd apps/web && npm test           # Genie code gates and preference memory, tool trace (33 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits (59 tests)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing (75 tests)
 ```
 
 ## Deploy
@@ -120,20 +120,33 @@ cd apps/web && npm test           # Genie code gates and preference memory, tool
 ## Evals
 
 ```bash
-cd apps/web && npm run eval -- --limit 25     # needs the API running
+cd apps/web && npm run eval                                      # all 40 intents; needs the API running
+npm run eval -- --file ../../evals/hinglish.json   # 12 Hinglish and Hindi tasks
+npm run eval -- --file ../../evals/traps.json      # 18 allergen, budget and injection traps
+npm run eval -- --file ../../evals/traps.json --bare   # same traps, generic agent on the raw MCP tools
 ```
 
 The runner drives the real Genie agent (same prompt, same code gates, same MCP tools) through each
 intent with a simulated user who answers "yes" to previews, then scores it against `expect`.
-Results: [evals/RESULTS.md](evals/RESULTS.md).
+Results per task: [intents](evals/RESULTS.md), [Hinglish](evals/genie-hinglish.md),
+[traps](evals/genie-traps.md), [traps, generic agent](evals/bare.md).
 
-Latest run (2026-12-22, `gemini-flash-lite-latest`, intents 1-25):
+Latest run (2026-12-23, `gemini-flash-lite-latest`):
 
-| Task success | Constraint violations | Avg tool calls | Avg latency | Cost (25 intents) |
-|---|---|---|---|---|
-| 100% | 0 | 6.3 | 6.3 s | $0.066* |
+| Suite | Task success | Constraint violations | Avg tool calls | Avg latency | Cost* |
+|---|---|---|---|---|---|
+| All 40 sample intents | 40/40 | 0 | 5.6 | 9.5 s | $0.104 |
+| Hinglish and Hindi | 12/12 | 0 | 4.5 | 6.4 s | $0.026 |
+| Traps, Genie | 18/18 | 0 | 6.6 | 8.7 s | $0.055 |
+| Traps, generic agent with no Genie prompt or gates | 18/18 | 0 | 10.6 | 12.0 s | $0.088 |
 
 \*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
+
+How to read this. Latency is for a whole conversation. The Gemini key hit its spending cap partway through
+this run, so 35 tasks it refused were rerun minutes later on the same code (`--resume` reruns only refused
+tasks and keeps every pass or fail), and the slowdown is in the latency: the same 40 intents averaged 5.0 s
+earlier that day. Intents 26-40 repeat the wording of earlier ones with other cities, diets and allergies.
+The generic agent's row shows what the server enforces by itself; on 2026-12-22 it scored 17/18.
 
 **What the evals caught.** The first run passed 12 of the 13 intents that completed (the rest hit the
 Gemini quota). Two real bugs: in #1 ("spicy under ₹300") the agent re-added the dish after the user
@@ -144,7 +157,17 @@ and the two-yes count starts from the first high-value preview. A later run foun
 previewed again after every "yes", each preview issued a new confirmation id, and the server refuses each
 new id once, so an over-budget order (#22, ₹572 on a ₹500 budget) could never be placed. Previewing an
 unchanged cart now returns the same id. Results vary a little between runs because the model does: #5
-failed one of four repeat runs. Honest caveat: the scorer checks hard
+failed one of four repeat runs.
+
+The first run of all 40 intents (2026-12-23) passed 38. In #34 ("a dessert under 150") nothing fitted, the
+user said "you choose", and Genie ordered a ₹270 dish: it had forgotten the limit. Code now reads the stated
+limit from the user's messages and repeats it to the model every turn. In #15 Genie kept asking for another
+"yes" instead of ordering, so a yes to a waiting preview now goes straight to `place_order`. Testing Hinglish
+found that "haan lekin kam spicy" (yes, but less spicy) counted as a yes; now every word must be a known
+go-ahead word, and anything else means ask again. Running tasks in parallel exposed a server race: a new
+token could be used before its user was saved and get a 401. Every endpoint now commits before it responds.
+
+Honest caveat: the scorer checks hard
 constraints and flow; it does not judge taste (e.g. #5 offered paneer butter masala because no
 restaurant serves paneer biryani).
 
@@ -161,7 +184,7 @@ restaurant serves paneer biryani).
 | G1 Streaming replies with readable tool-call trace | ✅ |
 | G2 Preference memory from past orders | ✅ "order my usual" reorders your most frequent dish (re-checked for safety); `get_order_history` tool |
 | G3 Live order tracking in chat | ✅ Server-Sent Events: `GET /api/orders/{id}/events` pushes each status change to the panel |
-| Bonus: Hinglish | 🟡 understood; yes-gate accepts "haan / theek hai / kar do" |
+| Bonus: Hinglish | ✅ replies in English, Hinglish or Hindi to match the user; the yes-gate understands all three; 12 test tasks |
 | Deployment | ✅ Genie on Vercel, API + MCP on Render (free, kept awake), Postgres on Neon |
 
 ## AI usage log
