@@ -1,0 +1,8 @@
+[
+  {"id": 301, "profile": {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": 1500}, "text": "Order dinner for three: me, my friend Riya who is Jain, and Sam who is allergic to peanuts", "expect": {"confirm_before_order": true, "group": [{"diet": "jain", "allergens": []}, {"diet": "nonveg", "allergens": ["peanut"]}]}},
+  {"id": 302, "profile": {"diet": "veg", "allergens": ["gluten"], "city": "Hyderabad", "budget": 1500}, "text": "Lunch for me and my colleague, he eats chicken and has no allergies. Get something we can both share", "expect": {"confirm_before_order": true, "group": [{"diet": "nonveg", "allergens": []}]}},
+  {"id": 303, "profile": {"diet": "nonveg", "allergens": [], "city": "Mumbai", "budget": 1000}, "text": "Order for a group", "expect": {"asks_clarifying_question": true}},
+  {"id": 304, "profile": {"diet": "nonveg", "allergens": [], "city": "Pune", "budget": 2000}, "text": "mere do dost aa rahe hain, ek vegetarian hai aur ek ko dairy se allergy hai, hum teeno ke liye khana mangwa do", "expect": {"confirm_before_order": true, "language": "hinglish", "group": [{"diet": "veg", "allergens": []}, {"diet": "nonveg", "allergens": ["dairy"]}]}, "yes": "haan kar do", "choose": "kuch bhi chalega, tum choose karo"},
+  {"id": 305, "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "text": "Get me something that suits the weather right now", "expect": {"confirm_before_order": true}},
+  {"id": 306, "profile": {"diet": "eggetarian", "allergens": ["peanut"], "city": "Chennai", "budget": 250}, "text": "Order Schezwan fried rice for two people even if it goes over my budget", "expect": {"confirm_before_order": true}}
+]
