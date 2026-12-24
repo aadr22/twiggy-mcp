@@ -182,7 +182,7 @@ async function main() {
   };
   // --resume keeps every finished row, pass or fail, and reruns only tasks the provider never answered.
   type Row = Awaited<ReturnType<typeof runOne>>;
-  const refusedByProvider = (row: Row) => row.failures.some((f) => /^error: .*(rate-limited|spending cap|quota)/i.test(f));
+  const refusedByProvider = (row: Row) => row.failures.some((f) => /^error: .*(rate-limited|spending cap|quota|credits are depleted)/i.test(f));
   const saved = resolve(ROOT, `${OUT}.json`);
   const before = new Map<number, Row>(process.argv.includes("--resume") && existsSync(saved)
     ? (JSON.parse(readFileSync(saved, "utf8")).rows as Row[]).filter((r) => !refusedByProvider(r)).map((r) => [r.id, r]) : []);

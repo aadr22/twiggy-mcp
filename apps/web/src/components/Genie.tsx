@@ -137,7 +137,7 @@ export default function Genie({ profile, suggestions, weather }: Props) {
                 </div>
               )}
               {status === "submitted" && <p role="status" className="text-muted">Genie is thinking…</p>}
-              {error && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-danger">Genie couldn&apos;t reply: {error.message} Send your message again.</p>}
+              {error && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-danger">Genie couldn&apos;t reply: {error.message} Try again in a minute.</p>}
               <div ref={bottom} />
             </div>
           </div>
