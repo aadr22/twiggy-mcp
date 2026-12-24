@@ -9,6 +9,7 @@ const LABELS: Record<string, [doing: string, done: string]> = {
   get_menu: ["Reading the menu", "Read the menu"],
   add_to_cart: ["Adding to cart", "Added to cart"],
   update_cart_item: ["Updating the cart", "Updated the cart"],
+  set_group: ["Setting up the group", "Set up the group"],
   view_cart: ["Checking the cart", "Checked the cart"],
   preview_order: ["Preparing the preview", "Prepared the preview"],
   place_order: ["Placing the order", "Placed the order"],

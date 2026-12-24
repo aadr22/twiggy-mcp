@@ -37,12 +37,15 @@ describe("toolDetail", () => {
 });
 
 describe("stepRules", () => {
-  it("turns tools off only on the last step", () => {
-    expect(stepRules(10, false)({ stepNumber: 0 })).toEqual({});
-    expect(stepRules(10, false)({ stepNumber: 9 })).toEqual({ toolChoice: "none" });
+  const messages = [{ role: "user" as const, content: "lunch" }];
+  it("offers no tools and asks for an answer only on the last step", () => {
+    expect(stepRules(10, false)({ stepNumber: 0, messages })).toEqual({});
+    const last = stepRules(10, false)({ stepNumber: 9, messages });
+    expect(last).toMatchObject({ activeTools: [], messages: [messages[0], { role: "user" }] });
+    expect(messages).toHaveLength(1);
   });
   it("a yes to a waiting preview goes straight to place_order", () => {
-    expect(stepRules(10, true)({ stepNumber: 0 })).toEqual({ toolChoice: { type: "tool", toolName: "place_order" } });
-    expect(stepRules(10, true)({ stepNumber: 1 })).toEqual({});
+    expect(stepRules(10, true)({ stepNumber: 0, messages })).toEqual({ toolChoice: { type: "tool", toolName: "place_order" } });
+    expect(stepRules(10, true)({ stepNumber: 1, messages })).toEqual({});
   });
 });

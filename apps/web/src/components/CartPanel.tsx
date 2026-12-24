@@ -1,9 +1,10 @@
 "use client";
 
-import { Bike, ChefHat, CircleCheck, ClipboardCheck, Clock, Flame, House, ShoppingBag, X } from "lucide-react";
+import { Bike, ChefHat, CircleCheck, ClipboardCheck, Clock, Flame, House, ShoppingBag, Users, X } from "lucide-react";
 
 export type CartLine = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; spice_level: number; veg_type: string };
-export type Cart = { restaurant_id: string | null; restaurant_name: string | null; items: CartLine[]; total: number; eta_minutes: number | null; budget: number; over_budget: boolean };
+export type Cart = { restaurant_id: string | null; restaurant_name: string | null; items: CartLine[]; total: number; eta_minutes: number | null; budget: number; over_budget: boolean;
+  group?: { name: string; diet: string; allergens: string[] }[]; people?: number; per_person?: number; conflicts?: string[] };
 export type Order = { order_id: string; status: string; restaurant_name: string; total: number; expected_delivery_at: string; items: CartLine[] };
 
 const STEPS = [
@@ -19,6 +20,23 @@ const MARK: Record<string, [label: string, tone: string]> = {
   nonveg: ["Non-vegetarian", "border-[#b91c1c] text-[#b91c1c] dark:border-[#f87171] dark:text-[#f87171]"],
 };
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+/** Who else is eating: every dish is checked against all of them by the server. */
+function GroupBox({ cart, busy, onSay }: { cart: Cart; busy: boolean; onSay: (t: string) => void }) {
+  if (!cart.group?.length) return null;
+  return (
+    <section aria-label="Group order" className="mb-3 rounded-lg bg-raised p-4">
+      <p className="flex items-center gap-2 font-semibold"><Users className="size-4" aria-hidden="true" /> {cart.conflicts?.length ? "Not safe for everyone yet" : `Safe for ${cart.people === 2 ? "both" : `all ${cart.people}`} of you`}</p>
+      <ul className="mt-2 space-y-1 text-sm text-muted">
+        {cart.group.map((p, i) => (
+          <li key={i}><span className="text-ink">{p.name}</span>: {[p.diet, ...p.allergens.map((a) => `no ${a.replace("_", " ")}`)].join(", ")}</li>
+        ))}
+      </ul>
+      {cart.conflicts?.map((c) => <p key={c} className="mt-2 text-sm text-danger">{c}</p>)}
+      <button disabled={busy} onClick={() => onSay("Remove the group, it's just for me")} className="mt-2 min-h-11 text-sm font-semibold underline disabled:opacity-50">Order just for me</button>
+    </section>
+  );
+}
 
 /** The square-and-dot mark used on Indian food packaging. */
 function FoodMark({ type }: { type: string }) {
@@ -57,6 +75,7 @@ function CartTicket({ cart, busy, onSay }: { cart: Cart; busy: boolean; onSay: (
       <p className="flex items-baseline justify-between text-lg font-bold">
         <span>Total</span><span className="tabular-nums">{rupees(cart.total)}</span>
       </p>
+      {(cart.people ?? 1) > 1 && <p className="mt-1 text-sm text-muted">{rupees(cart.per_person ?? 0)} each for {cart.people} people</p>}
       {cart.over_budget && <p className="mt-1 text-sm text-danger">{rupees(cart.total - cart.budget)} over your {rupees(cart.budget)} budget</p>}
       <button disabled={busy} onClick={() => onSay("Show me the order preview")}
         className="mt-4 min-h-11 w-full rounded-lg border-2 border-ink font-semibold transition-colors hover:bg-panel disabled:opacity-50">
@@ -103,6 +122,7 @@ export default function CartPanel({ cart, orders, busy, open, onClose, onSay }: 
           <X className="size-5" aria-hidden="true" />
         </button>
       </div>
+      {cart && <GroupBox cart={cart} busy={busy} onSay={onSay} />}
       {cart && cart.items.length > 0 ? <CartTicket cart={cart} busy={busy} onSay={onSay} /> : (
         <div className="rounded-lg border-2 border-dashed border-line p-6 text-center text-muted">
           <ShoppingBag className="mx-auto mb-2 size-6" aria-hidden="true" />

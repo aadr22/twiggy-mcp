@@ -37,17 +37,17 @@ describe("systemPrompt", () => {
   });
 });
 
-import { highValueConfirmed } from "../agent";
+import { secondYesGiven } from "../agent";
 
-describe("highValueConfirmed", () => {
-  const preview = { role: "assistant" as const, text: "₹2400, shall I?", highValuePreview: true };
+describe("secondYesGiven", () => {
+  const preview = { role: "assistant" as const, text: "₹2400, shall I?", secondYesPreview: true };
   it("needs two yeses after a high-value preview", () => {
-    expect(highValueConfirmed([preview, { role: "user", text: "yes" }])).toBe(false);
-    expect(highValueConfirmed([preview, { role: "user", text: "yes" },
+    expect(secondYesGiven([preview, { role: "user", text: "yes" }])).toBe(false);
+    expect(secondYesGiven([preview, { role: "user", text: "yes" },
       { role: "assistant", text: "That is ₹2400, confirm again?" }, { role: "user", text: "yes confirm" }])).toBe(true);
   });
   it("is false with no high-value preview", () => {
-    expect(highValueConfirmed([{ role: "user", text: "yes" }, { role: "user", text: "yes" }])).toBe(false);
+    expect(secondYesGiven([{ role: "user", text: "yes" }, { role: "user", text: "yes" }])).toBe(false);
   });
 });
 
@@ -58,8 +58,8 @@ describe("eval-driven fixes", () => {
     expect(hidden).not.toContain("place_order");
   });
   it("re-previewing does not reset the high-value yes count (eval #5 looped)", () => {
-    const hv = { role: "assistant" as const, text: "₹2860?", highValuePreview: true };
-    expect(highValueConfirmed([hv, { role: "user", text: "yes" }, hv, { role: "user", text: "yes" }])).toBe(true);
+    const hv = { role: "assistant" as const, text: "₹2860?", secondYesPreview: true };
+    expect(secondYesGiven([hv, { role: "user", text: "yes" }, hv, { role: "user", text: "yes" }])).toBe(true);
   });
 });
 

@@ -1,11 +1,12 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createMCPClient } from "@ai-sdk/mcp";
 import { isStepCount } from "ai";
-import { gatedTools, highValueConfirmed, previewWaiting, shownConfirmation, stepRules, systemPrompt, type TurnSummary } from "./agent";
+import { gatedTools, secondYesGiven, previewWaiting, shownConfirmation, stepRules, systemPrompt, type TurnSummary } from "./agent";
 import type { Profile } from "./backend";
 import { replyLanguage } from "./language";
 import { statedLimit } from "./limit";
 import { findUsual, usualPromptLine, type PastOrder } from "./usual";
+import { currentWeather, weatherLine } from "./weather";
 import { isExplicitYes } from "./yes";
 
 export const MAX_STEPS = 10;
@@ -21,21 +22,21 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
   const mcp = await createMCPClient({
     transport: { type: "http", url: `${apiUrl}/mcp`, headers: { Authorization: `Bearer ${token}` } },
   });
-  const [tools, past] = await Promise.all([mcp.tools(), pastOrders(apiUrl, token)]);
+  const [tools, past, weather] = await Promise.all([mcp.tools(), pastOrders(apiUrl, token), currentWeather(profile.city)]);
   for (const name of gatedTools(lastUserText, waiting)) delete tools[name];
   const place = tools.place_order;
   if (place?.execute) {
     const execute = place.execute.bind(place);
-    // Code-level rule: confirm_high_value only counts after two separate explicit yeses.
+    // Code-level rule: the confirm_* flags only count after two separate explicit yeses.
     const shown = shownConfirmation(turns);
     place.execute = (async (input: unknown, options: Parameters<typeof execute>[1]) => {
-      const given = input as { confirmation_id: string; confirm_high_value?: boolean };
+      const given = input as { confirmation_id: string; confirm_high_value?: boolean; confirm_over_budget?: boolean };
       // Always the preview the user said yes to: models miscopy long ids, and must not swap in a preview
       // made during this turn that nobody has seen.
       const args = shown ? { ...given, confirmation_id: shown } : given;
-      // Before the second yes, strip the flag: the server then refuses once with the amount (and
+      // Before the second yes, strip the flags: the server then refuses once with the amount (and
       // records that it asked), which is exactly what the model should relay to the user.
-      const safe = args.confirm_high_value && !highValueConfirmed(turns) ? { ...args, confirm_high_value: false } : args;
+      const safe = secondYesGiven(turns) ? args : { ...args, confirm_high_value: false, confirm_over_budget: false };
       return execute(safe, options);
     }) as typeof place.execute;
   }
@@ -43,6 +44,7 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
     model: google(MODEL_ID),
     system: systemPrompt(profile, {
       memory: usualPromptLine(findUsual(past)), limit: statedLimit(userTexts), language: replyLanguage(userTexts),
+      weather: weatherLine(profile.city, weather),
     }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),

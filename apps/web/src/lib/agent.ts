@@ -1,8 +1,9 @@
+import type { ModelMessage } from "ai";
 import { STYLE, type Language } from "./language";
 import { isExplicitYes } from "./yes";
 import type { Profile } from "./backend";
 
-const CART_CHANGING_TOOLS = ["search_restaurants", "get_menu", "add_to_cart", "update_cart_item"];
+const CART_CHANGING_TOOLS = ["search_restaurants", "get_menu", "add_to_cart", "update_cart_item", "set_group"];
 
 /**
  * Tools hidden from the model this turn, decided in code rather than in the prompt:
@@ -23,7 +24,7 @@ export function cartEvent(calls: { name: string; ok: boolean }[]): TurnSummary["
   let event: TurnSummary["cartEvent"];
   for (const { name, ok } of calls) {
     if ((name === "preview_order" && ok) || (name === "place_order" && !ok)) event = "previewed";
-    else if (ok && ["add_to_cart", "update_cart_item", "place_order"].includes(name)) event = "changed";
+    else if (ok && ["add_to_cart", "update_cart_item", "set_group", "place_order"].includes(name)) event = "changed";
   }
   return event;
 }
@@ -34,11 +35,11 @@ export const shownConfirmation = (turns: TurnSummary[]): string | undefined => t
 export const previewWaiting = (turns: TurnSummary[]): boolean =>
   turns.findLast((t) => t.cartEvent)?.cartEvent === "previewed";
 
-type PromptContext = { now?: Date; memory?: string; limit?: number | null; language?: Language };
+type PromptContext = { now?: Date; memory?: string; limit?: number | null; language?: Language; weather?: string };
 
-export function systemPrompt(p: Profile, { now = new Date(), memory = "", limit = null, language = "english" }: PromptContext = {}): string {
+export function systemPrompt(p: Profile, { now = new Date(), memory = "", limit = null, language = "english", weather = "" }: PromptContext = {}): string {
   const ist = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", weekday: "long" });
-  return `You are Genie, Twiggy's food-ordering assistant. Time in India: ${ist}.
+  return `You are Genie, Twiggy's food-ordering assistant. Time in India: ${ist}.${weather}
 User profile (authoritative, set by the user in settings): name ${p.name || "unknown"}; diet ${p.diet}; allergens ${
     p.allergens.join(", ") || "none"
   }; city ${p.city}; delivery address "${p.address}"; default budget ₹${p.budget}.
@@ -49,6 +50,8 @@ How to work:
 - The server already removes dishes that break the user's diet or allergens. If the user asks for something unsafe (e.g. prawns with a shellfish allergy), say why you can't and offer the closest safe alternative.
 - Respect explicit limits in the request: price ("under 300" = the whole order total), delivery time, spice, cuisine.
 - Ask exactly ONE short clarifying question, and call no tools, when the request has no food preference at all (e.g. "something nice"), or refers to something that doesn't exist yet (e.g. "make it two" with an empty cart). Otherwise act: search, pick the best match, add it to the cart.
+- Time and weather: "something for this rain" or "what's good right now" IS a preference, so act: choose dishes that suit the time and weather, and say why in a few words. Otherwise never add a time or weather filter the user did not ask for.
+- Group orders: when other people share the order and have a diet or allergy, call set_group first with everyone except the user (unnamed people: "Guest 1", "Guest 2"), then search: results are then safe for everyone. Everyone shares the food, so only dishes all of them (the user too) can eat are possible: with one vegetarian in the group, never look for meat, choose a vegetarian dish and say in a few words that it suits everyone. Order one portion per person including the user unless told otherwise, and show each person's share (per_person). If they ask for a group order without saying who, ask one question: how many people, and any diets or allergies. If only a number of people is given ("biryani for two"), just set the quantity. If the cart shows conflicts, replace those dishes. When it is only for the user again, call set_group with an empty list.
 - Multi-turn edits: "make it two" -> update_cart_item quantity 2; "swap X for something less spicy" -> find a safe lower-spice dish, add it, then set X to 0.
 - Before ordering ALWAYS call preview_order and show: items, quantities, total, ETA, delivery address. Then ask "${STYLE[language].ask}" and stop. You can only place the order after the user replies yes.
 - When the user says yes to a preview, call place_order immediately with the confirmation_id from that preview. Do not search, add or preview again unless they asked for a change. If it reports the confirmation expired or the cart changed, call preview_order once and ask again.
@@ -60,16 +63,16 @@ How to work:
 - Hindi "do" before a food or person means two ("do chai" = 2 teas); after a verb it means please do it ("kar do").`;
 }
 
-/** A conversation reduced to what the high-value rule needs. */
-export type TurnSummary = { role: "user" | "assistant"; text: string; highValuePreview?: boolean; cartEvent?: "previewed" | "changed"; confirmationId?: string };
+/** A conversation reduced to what the code-level rules need. */
+export type TurnSummary = { role: "user" | "assistant"; text: string; secondYesPreview?: boolean; cartEvent?: "previewed" | "changed"; confirmationId?: string };
 
 /**
- * Orders above ₹2000 need two separate explicit yeses after the high-value preview:
+ * Orders above ₹2000 or above the budget need two separate explicit yeses after the preview:
  * one for the order, one re-confirming the amount. Enforced in code before place_order runs.
  */
-export function highValueConfirmed(turns: TurnSummary[]): boolean {
-  // Count from the first high-value preview: re-previewing the same cart must not reset the count.
-  const firstPreview = turns.findIndex((t) => t.highValuePreview);
+export function secondYesGiven(turns: TurnSummary[]): boolean {
+  // Count from the first such preview: re-previewing the same cart must not reset the count.
+  const firstPreview = turns.findIndex((t) => t.secondYesPreview);
   if (firstPreview < 0) return false;
   const yeses = turns.slice(firstPreview + 1).filter((t) => t.role === "user" && isExplicitYes(t.text));
   return yeses.length >= 2;
@@ -78,10 +81,13 @@ export function highValueConfirmed(turns: TurnSummary[]): boolean {
 /**
  * Which tool choice each step gets. Two rules the model used to break now and then:
  * - a yes to a waiting preview goes straight to place_order, instead of asking the user yet again;
- * - on the last allowed step tools are off, so a long turn still ends with a reply instead of silence.
+ * - on the last allowed step there are no tools and a note asks for the answer, so a long turn still
+ *   ends with a reply. Turning tools off is not enough: the model tried another call and the turn failed.
  */
-export const stepRules = (maxSteps: number, commit: boolean) => ({ stepNumber }: { stepNumber: number }) => {
-  if (stepNumber >= maxSteps - 1) return { toolChoice: "none" as const };
+const WRAP_UP = "[Note from the app, not the user: no more tool calls are possible in this turn. Reply to the user now, in their language, in one to three sentences: what you found or what is in the cart, and one question about what to do next. Do not say an order was placed unless place_order succeeded.]";
+
+export const stepRules = (maxSteps: number, commit: boolean) => ({ stepNumber, messages }: { stepNumber: number; messages: ModelMessage[] }) => {
+  if (stepNumber >= maxSteps - 1) return { activeTools: [], messages: [...messages, { role: "user" as const, content: WRAP_UP }] };
   if (commit && stepNumber === 0) return { toolChoice: { type: "tool" as const, toolName: "place_order" } };
   return {};
 };
