@@ -5,27 +5,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, LogOut, ShoppingBag } from "lucide-react";
 import Markdown from "react-markdown";
 import type { Profile } from "@/lib/backend";
+import type { Suggestion } from "@/lib/suggestions";
 import { awaitingYes } from "@/lib/toolParts";
+import type { Weather } from "@/lib/weather";
 import Brand from "./Brand";
 import CartPanel, { type Cart, type Order } from "./CartPanel";
 import ToolTrace from "./ToolTrace";
+import VoiceButton from "./VoiceButton";
 
 const TERMINAL = ["DELIVERED", "CANCELLED"];
 
-const SUGGESTIONS = [
-  "Something spicy under ₹300 that arrives in 30 minutes",
-  "Get me a light lunch",
-  "Dinner for two under ₹600",
-  "Something sweet after dinner",
-];
 const DIET_LABEL: Record<Profile["diet"], string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-veg" };
 
-export default function Genie({ profile }: { profile: Profile }) {
+type Props = { profile: Profile; suggestions: Suggestion[]; weather: Weather | null };
+
+export default function Genie({ profile, suggestions, weather }: Props) {
   const { messages, sendMessage, status, error } = useChat();
   const [input, setInput] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [voiceProblem, setVoiceProblem] = useState("");
+  const box = useRef<HTMLInputElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
@@ -68,8 +69,6 @@ export default function Genie({ profile }: { profile: Profile }) {
     window.location.reload();
   };
 
-  // Orders load after the first paint: swap the last card in place, so the others never move under a click.
-  const suggestions = orders.length > 0 ? [...SUGGESTIONS.slice(0, -1), "Order my usual"] : SUGGESTIONS;
   const cartCount = cart?.items.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const facts = [DIET_LABEL[profile.diet], profile.city, `₹${profile.budget} budget`,
     ...profile.allergens.map((a) => `No ${a.replace("_", " ")}`)];
@@ -101,11 +100,18 @@ export default function Genie({ profile }: { profile: Profile }) {
                   </p>
                   <ul className="mt-6 grid auto-rows-fr gap-2 sm:grid-cols-2">
                     {suggestions.map((s) => (
-                      <li key={s}>
-                        <button onClick={() => send(s)} className="h-full min-h-14 w-full rounded-lg bg-panel px-4 py-3 text-left font-medium transition-colors hover:bg-brand hover:text-on-brand">{s}</button>
+                      <li key={s.say}>
+                        <button onClick={() => send(s.say)} className="h-full min-h-14 w-full rounded-lg bg-panel px-4 py-3 text-left font-medium transition-colors hover:bg-brand hover:text-on-brand">
+                          <span className="block text-sm font-normal">{s.why}</span>{s.say}
+                        </button>
                       </li>
                     ))}
                   </ul>
+                  {weather && (
+                    <p className="mt-3 text-sm text-muted">
+                      {profile.city} is {weather.tempC}°C now. Weather by <a className="underline" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>).
+                    </p>
+                  )}
                 </div>
               )}
               <div role="log" aria-label="Conversation with Genie" className="flex flex-col gap-5">
@@ -136,9 +142,11 @@ export default function Genie({ profile }: { profile: Profile }) {
             </div>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="shrink-0 border-t border-line px-4 py-3 lg:px-6">
+            {voiceProblem && <p role="alert" className="mx-auto mb-2 max-w-3xl text-sm text-danger">{voiceProblem}</p>}
             <div className="mx-auto flex max-w-3xl gap-2">
-              <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message Genie" placeholder="Paneer, not too spicy, under ₹250"
+              <input ref={box} value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message Genie" placeholder="Paneer, not too spicy, under ₹250"
                 className="min-h-12 min-w-0 flex-1 rounded-lg border border-muted bg-raised px-4 placeholder:text-muted" />
+              <VoiceButton disabled={busy} onText={setInput} onDone={() => box.current?.focus()} onProblem={setVoiceProblem} />
               <button disabled={busy || !input.trim()} aria-label="Send message"
                 className="grid size-12 shrink-0 place-items-center rounded-lg bg-brand text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50">
                 <ArrowUp className="size-5" aria-hidden="true" />
