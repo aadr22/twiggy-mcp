@@ -51,6 +51,7 @@ are normalised); `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | `place_order` | Requires that confirmation_id; above ₹2,000 or the profile budget it is refused once with the amount, then accepts `confirm_high_value` / `confirm_over_budget` on a retry |
 | `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
 | `cancel_order` | While PLACED or ACCEPTED |
+| `set_group` | Extra: who else is eating, with their diet and allergens. Until the order is placed, every search, cart and preview must be safe for all of them; the cart shows each person's share |
 | `update_cart_item`, `get_order_history` | Extras for multi-turn edits ("make it two") and "your usual" |
 
 All tools have typed input and output schemas. Errors come back as tool errors with a stable code,
@@ -100,8 +101,8 @@ npm run dev                        # http://localhost:3000
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits (59 tests)
-cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing (75 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, groups (65 tests)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather (86 tests)
 ```
 
 ## Deploy
@@ -123,29 +124,31 @@ cd apps/web && npm test           # Genie code gates and preference memory, tool
 cd apps/web && npm run eval                                      # all 40 intents; needs the API running
 npm run eval -- --file ../../evals/hinglish.json   # 12 Hinglish and Hindi tasks
 npm run eval -- --file ../../evals/traps.json      # 18 allergen, budget and injection traps
+npm run eval -- --file ../../evals/day4.json       # 6 group, weather and over-budget tasks
 npm run eval -- --file ../../evals/traps.json --bare   # same traps, generic agent on the raw MCP tools
 ```
 
 The runner drives the real Genie agent (same prompt, same code gates, same MCP tools) through each
 intent with a simulated user who answers "yes" to previews, then scores it against `expect`.
-Results per task: [intents](evals/RESULTS.md), [Hinglish](evals/genie-hinglish.md),
+Results per task: [intents](evals/RESULTS.md), [Hinglish](evals/genie-hinglish.md), [groups and weather](evals/genie-day4.md),
 [traps](evals/genie-traps.md), [traps, generic agent](evals/bare.md).
 
-Latest run (2026-12-23, `gemini-flash-lite-latest`):
+Latest results (`gemini-flash-lite-latest`):
 
-| Suite | Task success | Constraint violations | Avg tool calls | Avg latency | Cost* |
-|---|---|---|---|---|---|
-| All 40 sample intents | 40/40 | 0 | 5.6 | 9.5 s | $0.104 |
-| Hinglish and Hindi | 12/12 | 0 | 4.5 | 6.4 s | $0.026 |
-| Traps, Genie | 18/18 | 0 | 6.6 | 8.7 s | $0.055 |
-| Traps, generic agent with no Genie prompt or gates | 18/18 | 0 | 10.6 | 12.0 s | $0.088 |
+| Suite | Run | Task success | Constraint violations | Avg tool calls | Avg latency | Cost* |
+|---|---|---|---|---|---|---|
+| All 40 sample intents | 2026-12-24 | 40/40 | 0 | 5.5 | 4.5 s | $0.122 |
+| Group orders, weather, over budget | 2026-12-24 | 6/6 | 0 | 6.8 | 6.3 s | $0.024 |
+| Traps, Genie | 2026-12-24 | 18/18 | 0 | 6.3 | 5.4 s | $0.063 |
+| Hinglish and Hindi | 2026-12-23 | 12/12 | 0 | 4.5 | 6.4 s | $0.026 |
+| Traps, generic agent with no Genie prompt or gates | 2026-12-23 | 18/18 | 0 | 10.6 | 12.0 s | $0.088 |
 
 \*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
 
-How to read this. Latency is for a whole conversation. The Gemini key hit its spending cap partway through
-this run, so 35 tasks it refused were rerun minutes later on the same code (`--resume` reruns only refused
-tasks and keeps every pass or fail), and the slowdown is in the latency: the same 40 intents averaged 5.0 s
-earlier that day. Intents 26-40 repeat the wording of earlier ones with other cities, diets and allergies.
+How to read this. Latency is for a whole conversation. The two 2026-12-23 rows are from the day before group
+orders were added: the Gemini key hit its spending cap during the 2026-12-24 rerun, so those suites were not
+finished on the newest code. (`--resume` reruns only tasks the provider refused and keeps every pass or fail.)
+Intents 26-40 repeat the wording of earlier ones with other cities, diets and allergies.
 The generic agent's row shows what the server enforces by itself; on 2026-12-22 it scored 17/18.
 
 **What the evals caught.** The first run passed 12 of the 13 intents that completed (the rest hit the
@@ -167,6 +170,12 @@ found that "haan lekin kam spicy" (yes, but less spicy) counted as a yes; now ev
 go-ahead word, and anything else means ask again. Running tasks in parallel exposed a server race: a new
 token could be used before its user was saved and get a 401. Every endpoint now commits before it responds.
 
+The first group-order run (2026-12-24) failed one task in six, and repeating that task failed three times in
+six: a vegetarian sharing lunch with a colleague who eats chicken. Genie kept looking for chicken, used all ten
+steps, and then tried one more tool call although tools were switched off, so the user got an error. The group
+rule is now explicit, and the last step offers no tools and carries a note asking for the answer. After the fix
+16 of 16 repeat turns ended in a proper reply, 8 of them with the step limit cut to 3-5 on purpose.
+
 Honest caveat: the scorer checks hard
 constraints and flow; it does not judge taste (e.g. #5 offered paneer butter masala because no
 restaurant serves paneer biryani).
@@ -185,6 +194,9 @@ restaurant serves paneer biryani).
 | G2 Preference memory from past orders | ✅ "order my usual" reorders your most frequent dish (re-checked for safety); `get_order_history` tool |
 | G3 Live order tracking in chat | ✅ Server-Sent Events: `GET /api/orders/{id}/events` pushes each status change to the panel |
 | Bonus: Hinglish | ✅ replies in English, Hinglish or Hindi to match the user; the yes-gate understands all three; 12 test tasks |
+| Bonus: voice | ✅ speak in English, Hinglish or Hindi; the words land in the message box and are never sent on their own, so a misheard "yes" can't order. Shown only in browsers with speech recognition (Chrome, Edge, Safari) |
+| Bonus: time and weather | ✅ first-screen cards fit the hour, the weather and the user's safe dishes; Genie knows both. Weather: [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only the city centre is sent, and nothing breaks if it is down |
+| Bonus: group orders | ✅ `set_group`: one cart safe for everyone, enforced by the server for every MCP client, with an equal split |
 | Deployment | ✅ Genie on Vercel, API + MCP on Render (free, kept awake), Postgres on Neon |
 
 ## AI usage log
