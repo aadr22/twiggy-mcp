@@ -100,6 +100,13 @@ class CartLine(BaseModel):
     veg_type: str
 
 
+class GroupPerson(BaseModel):
+    """One person sharing the order, other than the signed-in user."""
+    name: str = Field(min_length=1, max_length=40, description="e.g. 'Riya', or 'Guest 1' if unnamed")
+    diet: Diet = Field(default="nonveg", description="Use nonveg only if they have no diet restriction")
+    allergens: list[str] = Field(default_factory=list, max_length=20, description="e.g. ['peanut', 'dairy']")
+
+
 class CartOut(BaseModel):
     restaurant_id: str | None
     restaurant_name: str | None
@@ -108,6 +115,10 @@ class CartOut(BaseModel):
     eta_minutes: int | None
     budget: int
     over_budget: bool
+    group: list[GroupPerson] = Field(default_factory=list, description="Other people sharing this order")
+    people: int = Field(default=1, description="The user plus the group")
+    per_person: int = Field(default=0, description="Equal share of the total, rounded up")
+    conflicts: list[str] = Field(default_factory=list, description="Cart items someone in the group can't eat")
 
 
 class PreviewOut(BaseModel):

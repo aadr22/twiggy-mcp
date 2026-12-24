@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import cart as cart_svc
+from . import group as group_svc
 from . import rules
 from .catalog import get_restaurant
 from .config import get_settings
@@ -44,10 +45,11 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
                                   enforce_hours=get_settings().enforce_opening_hours):
         raise TwiggyError("restaurant_closed", f"{restaurant.name} is not taking orders right now.", status=409)
-    for line in cart.items:  # profile may have changed since items were added
+    group = await group_svc.members(session, user)
+    for line in cart.items:  # profile or group may have changed since items were added
         dish = await session.get(Dish, line.dish_id)
         if dish is not None:
-            cart_svc.check_dish_allowed(user, dish)
+            cart_svc.check_dish_allowed(user, dish, group)
     s = get_settings()
     high_value = cart.total > s.high_value_threshold_inr
     over_budget = cart.total > user.budget
@@ -115,6 +117,7 @@ async def place(session: AsyncSession, user: User, confirmation_id: str, *,
     conf.used_at = _now()
     session.add(order)
     await cart_svc.clear(session, user)
+    await group_svc.clear(session, user)
     await session.flush()
     return _order_view(order, restaurant.name)
 

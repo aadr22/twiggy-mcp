@@ -77,6 +77,17 @@ class CartItem(Base):
     dish: Mapped[Dish] = relationship()
 
 
+class GroupMember(Base):
+    """Someone else eating from the user's current cart. Cleared when the order is placed."""
+
+    __tablename__ = "group_members"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    diet: Mapped[str] = mapped_column(String(16))
+    allergens: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
 class OrderConfirmation(Base):
     """Issued by preview_order; place_order must present a valid, unexpired, unused one."""
 

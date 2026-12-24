@@ -7,23 +7,25 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from . import group as group_svc
 from . import rules
 from .config import get_settings
 from .errors import TwiggyError
-from .models import Dish, Restaurant, User
+from .models import Dish, GroupMember, Restaurant, User
 from .schemas import DishOut, MenuOut, RestaurantOut, SearchOut, UntrustedText
 
 MAX_RESULTS = 20
 DISHES_PER_RESULT = 5
 
 
-def dish_view(dish: Dish, user: User, distance_km: float) -> DishOut:
+def dish_view(dish: Dish, user: User, distance_km: float, group: list[GroupMember]) -> DishOut:
     reasons: list[str] = []
     if not rules.diet_allows(user.diet, dish.veg_type, dish.jain_friendly):
         reasons.append(f"not suitable for {user.diet} diet")
     conflicts = rules.allergen_conflicts(user.allergens, dish.allergens, dish.name)
     if conflicts:
         reasons.append("contains your allergen(s): " + ", ".join(conflicts))
+    reasons += [message for _, message in group_svc.conflicts(group, dish)]
     return DishOut(
         id=dish.id, restaurant_id=dish.restaurant_id, name=dish.name, veg_type=dish.veg_type,
         jain_friendly=dish.jain_friendly, spice_level=dish.spice_level, allergens=list(dish.allergens),
@@ -81,6 +83,7 @@ async def search(session: AsyncSession, user: User, *, query: str | None = None,
         stmt = stmt.where(func.lower(Restaurant.cuisine) == cuisine.strip().lower())
     restaurants = (await session.scalars(stmt)).all()
     now = datetime.now().astimezone()
+    group = await group_svc.members(session, user)
     q = query.strip() if query else None
     results: list[RestaurantOut] = []
     for r in restaurants:
@@ -89,7 +92,7 @@ async def search(session: AsyncSession, user: User, *, query: str | None = None,
             continue
         if min_rating is not None and r.rating < min_rating:
             continue
-        dishes = [dish_view(d, user, view.distance_km) for d in r.dishes]
+        dishes = [dish_view(d, user, view.distance_km, group) for d in r.dishes]
         matches = [d for d in dishes if _dish_matches(d, q, max_price, min_spice, max_spice,
                                                       max_eta_minutes, None)]
         if not matches:
@@ -100,7 +103,8 @@ async def search(session: AsyncSession, user: User, *, query: str | None = None,
     filters = {"city": user.city, "diet": user.diet, "allergens_excluded": user.allergens,
                "query": q, "cuisine": cuisine, "max_price": max_price, "min_rating": min_rating,
                "max_eta_minutes": max_eta_minutes, "min_spice": min_spice, "max_spice": max_spice,
-               "open_now_only": open_now_only}
+               "open_now_only": open_now_only,
+               **({"safe_for_group": [m.name for m in group]} if group else {})}
     return SearchOut(results=results[:limit], applied_filters=filters)
 
 
@@ -115,5 +119,6 @@ async def get_restaurant(session: AsyncSession, restaurant_id: str) -> Restauran
 async def menu(session: AsyncSession, user: User, restaurant_id: str) -> MenuOut:
     r = await get_restaurant(session, restaurant_id)
     view = restaurant_view(r, user)
-    dishes = sorted((dish_view(d, user, view.distance_km) for d in r.dishes), key=lambda d: d.id)
+    group = await group_svc.members(session, user)
+    dishes = sorted((dish_view(d, user, view.distance_km, group) for d in r.dishes), key=lambda d: d.id)
     return MenuOut(restaurant=view, dishes=dishes)
