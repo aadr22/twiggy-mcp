@@ -49,6 +49,10 @@ private shortcut into the database, so whatever it can do, any MCP client can do
 | Ask again above ₹2,000 | server + Genie code | Server: the first `place_order` is always refused with the amount and an instruction to ask again; `confirm_high_value=true` only counts after that refusal. Genie: the flag only passes after two separate user yeses. **Limit:** MCP gives the server no proof a human answered, so a careless third-party agent could retry at once. The server guarantees the prompt to ask; only Genie guarantees the second yes. |
 | Over-budget orders | server + Genie code | `confirm_over_budget=true` required when the total exceeds the profile budget. Same as above ₹2,000: refused once by the server, and Genie passes the flag only after two separate yeses |
 | A group order is safe for everyone | server | `group.py`: each member's diet and allergens are checked on top of the user's own, never instead of them, in search, menu, add and preview. The group is part of the cart hash, so changing it after a preview voids the confirmation id. An allergy the server doesn't know is refused, not ignored. The group ends when the order is placed |
+| Friends with a group link can add food, nothing else | server | `group_link.py`: a friend's random key works only for that link's endpoints. Dishes go through the same `cart.add` checks as the user's own. Friends never see the user's address, budget, email or allergies, and get "someone can't eat that" rather than whose rule it was. Links last 3 hours and end with the order |
+| Nothing slips in after the user's yes | server | A friend adding a dish or joining changes the cart hash, so the confirmation id the user approved stops working and a new preview is needed |
+| An agent can't drop a friend's allergies | server | `set_group` replaces only the people the user named. Friends who joined by link stay until the user ends the group or the order is placed |
+| A friend's name can't carry instructions | server | Names reach the AI through the cart, so they are limited to letters, three words and 24 characters, and checked against the injection patterns |
 | A misheard voice "yes" can't order | Genie UI + code | Speech only fills the message box; the user sends it, and it then passes the same yes-gate |
 | Price limit typed in chat ("under 150", "300 ke andar") | Genie code + prompt | `limit.ts` reads the newest limit from the user's messages and restates it to the model each turn. This is guidance to the model, not a server rule: the server only knows the profile budget |
 | A write is saved before its response | server | Request transactions commit before the response is sent (`deps.py`), so a new token works on the very next request |
@@ -70,6 +74,11 @@ was used, or the cart changed since. Nothing in the prompt can manufacture one.
 erDiagram
   users ||--o{ cart_items : has
   users ||--o{ group_members : "orders with"
+  users ||--o{ group_links : shares
+  group_links ||--o{ group_guests : "joined by"
+  group_guests ||--|| group_members : is
+  group_members ||--o{ group_picks : added
+  dishes ||--o{ group_picks : in
   users ||--o{ order_confirmations : requests
   users ||--o{ orders : places
   restaurants ||--o{ dishes : serves
@@ -80,6 +89,9 @@ erDiagram
   dishes { string id PK "D0001"; string restaurant_id FK; string veg_type; bool jain_friendly; int spice_level; json allergens; int price; int prep_minutes; float rating }
   cart_items { int id PK; string user_id FK; string dish_id FK; int quantity }
   group_members { int id PK; string user_id FK; string name; string diet; json allergens }
+  group_links { string token PK; string user_id FK; datetime expires_at; string ended "ordered, closed or null" }
+  group_guests { string key PK; string link_token FK; int member_id FK,UK }
+  group_picks { int member_id PK,FK; string dish_id PK,FK; int quantity }
   order_confirmations { string id PK; string user_id FK; string cart_hash; int total; bool requires_high_value_ack; datetime expires_at; datetime used_at }
   confirmation_warnings { string confirmation_id PK; string kind PK; datetime warned_at }
   orders { string id PK; string user_id FK; string confirmation_id FK,UK; json items; int total; int eta_min; int prep_min; text deliver_to; datetime placed_at; datetime cancelled_at }
@@ -109,7 +121,8 @@ Dataset ids are kept as primary keys (`R001`, `D0001`), as the test suite expect
 | Single-restaurant cart | Matches how delivery works and keeps ETA meaningful | Multi-restaurant baskets would need split orders |
 | Host/Origin checks off on `/mcp` | Every request needs a signed per-user token, which a DNS-rebinding page can't obtain; allows any deploy host and the browser MCP Inspector | If we ever allowed anonymous MCP calls, turn them back on with an allow-list |
 | Group orders use one shared cart and strict rules for all | Simple to explain and impossible to get wrong: any portion can go to anyone | A vegetarian and a meat-eater can't order separate dishes together; that needs per-person cart lines |
-| Voice through the browser's own speech recognition | No audio passes through our servers and no extra key | Not in every browser; the browser vendor may process the audio |
+| Friends poll every 5 seconds | Works on any host, survives restarts, stops when the tab is hidden | Up to 5 s delay; at scale, push over SSE as order tracking does |
+| Voice through the browser's own speech recognition and voices | No audio passes through our servers and no extra key | Not in every browser; the browser vendor may process the audio |
 | Gemini Flash-Lite by default (`GENIE_MODEL`) | Cheap and fast enough for tool calling, fits free quotas | Swap to a larger model with one env var if eval quality needs it |
 
 ## How Genie decides to ask versus act
