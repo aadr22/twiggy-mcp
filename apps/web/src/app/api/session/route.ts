@@ -11,7 +11,8 @@ export async function POST(req: Request) {
     mode === "signup" ? "/api/auth/signup" : mode === "demo" ? "/api/eval/token" : "/api/auth/login";
   const res = await backend(path, { method: "POST", body: JSON.stringify(rest) }).catch(() => null);
   if (!res) return Response.json({ message: "Twiggy is unreachable right now. Please retry." }, { status: 502 });
-  const data = await res.json();
+  const data = await res.json().catch(() => null);
+  if (!data) return Response.json({ message: "Twiggy is waking up. Please try again in a minute." }, { status: 503 });
   if (!res.ok) return Response.json(data, { status: res.status });
   (await cookies()).set(TOKEN_COOKIE, data.token, {
     httpOnly: true,

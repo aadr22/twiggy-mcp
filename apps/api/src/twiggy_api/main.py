@@ -32,7 +32,7 @@ async def twiggy_error(_: Request, exc: TwiggyError) -> JSONResponse:
     return JSONResponse(status_code=exc.status, content=exc.to_dict())
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])  # uptime monitors send HEAD
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, MessageCircle, ShieldCheck, Timer } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Brand from "./Brand";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -29,6 +29,7 @@ export default function Login() {
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => { void fetch("/api/warm").catch(() => null); }, []);
 
   async function submit(kind: Mode) {
     setBusy(true);
