@@ -98,6 +98,7 @@ class CartLine(BaseModel):
     line_total: int
     spice_level: int
     veg_type: str
+    added_by: list[str] = Field(default_factory=list, description="Friends who added this through the group link")
 
 
 class GroupPerson(BaseModel):
@@ -119,6 +120,48 @@ class CartOut(BaseModel):
     people: int = Field(default=1, description="The user plus the group")
     per_person: int = Field(default=0, description="Equal share of the total, rounded up")
     conflicts: list[str] = Field(default_factory=list, description="Cart items someone in the group can't eat")
+
+
+class GroupLinkOut(BaseModel):
+    token: str
+    expires_at: datetime
+
+
+class GuestKeyOut(BaseModel):
+    key: str
+
+
+class GuestDish(BaseModel):
+    """What a friend sees of a dish; everything offered is already safe for the whole group."""
+    dish_id: str
+    name: str
+    restaurant_name: str
+    price: int
+    veg_type: str
+    spice_level: int
+
+
+class GuestLine(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    mine: int = Field(description="How many of these the friend asking added")
+    price: int
+    veg_type: str
+
+
+class GuestView(BaseModel):
+    """The group order as a friend may see it: never the user's address, budget, allergies or email."""
+    host: str
+    status: Literal["open", "ordered", "closed", "expired"]
+    joined: bool
+    you: GroupPerson | None = None
+    restaurant_name: str | None = None
+    items: list[GuestLine] = Field(default_factory=list)
+    people: int = 1
+    total: int = 0
+    per_person: int = 0
+    needs_change: bool = Field(default=False, description="Something in the cart isn't safe for everyone")
 
 
 class PreviewOut(BaseModel):

@@ -117,7 +117,7 @@ async def place(session: AsyncSession, user: User, confirmation_id: str, *,
     conf.used_at = _now()
     session.add(order)
     await cart_svc.clear(session, user)
-    await group_svc.clear(session, user)
+    await group_svc.clear(session, user, ended="ordered")
     await session.flush()
     return _order_view(order, restaurant.name)
 

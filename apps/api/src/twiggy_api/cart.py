@@ -55,12 +55,15 @@ async def view(session: AsyncSession, user: User) -> CartOut:
                       spice_level=i.dish.spice_level, veg_type=i.dish.veg_type) for i in items]
     total = sum(line.line_total for line in lines)
     restaurant = items[0].dish.restaurant if items else None
+    group = await group_svc.members(session, user)
+    added = await group_svc.picks(session, group)
+    for line in lines:
+        line.added_by = [name for name, _ in added.get(line.dish_id, [])]
     eta = None
     if restaurant is not None:
         distance = rules.haversine_km(user.lat or restaurant.lat, user.lng or restaurant.lng,
                                       restaurant.lat, restaurant.lng)
         eta = rules.eta_minutes(max(i.dish.prep_minutes for i in items), distance)
-    group = await group_svc.members(session, user)
     people = len(group) + 1
     return CartOut(restaurant_id=restaurant.id if restaurant else None,
                    restaurant_name=restaurant.name if restaurant else None,
@@ -112,6 +115,7 @@ async def set_quantity(session: AsyncSession, user: User, dish_id: str, quantity
         raise TwiggyError("not_in_cart", f"{dish_id} is not in your cart.", status=404)
     if quantity == 0:
         await session.delete(item)
+        await group_svc.forget_picks(session, user, item.dish_id)
     else:
         item.quantity = quantity
     await session.flush()
@@ -125,6 +129,7 @@ async def set_group(session: AsyncSession, user: User, people: list[GroupPerson]
 
 async def clear(session: AsyncSession, user: User) -> None:
     await session.execute(delete(CartItem).where(CartItem.user_id == user.id))
+    await group_svc.forget_picks(session, user)
     await session.flush()
 
 

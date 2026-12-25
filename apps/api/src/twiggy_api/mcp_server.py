@@ -106,7 +106,8 @@ async def set_group(
     ctx: Context,
     people: Annotated[list[GroupPerson], Field(
         max_length=20, description="Everyone sharing the order except the signed-in user. Replaces the previous "
-                                   "group; an empty list means the order is only for the user.")],
+                                   "group; an empty list means the order is only for the user. "
+                                   "Friends who joined by the user's link always stay.")],
 ) -> CartOut:
     """Order for a group: every dish must then be safe for the user AND everyone listed.
 

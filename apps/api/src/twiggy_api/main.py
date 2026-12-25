@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from .api import router
 from .db import engine
 from .errors import TwiggyError
+from .group_api import router as group_router
 from .mcp_server import build_mcp_app, mcp
 from .seed import create_schema
 
@@ -25,6 +26,7 @@ app = FastAPI(title="Twiggy Commerce API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["mcp-session-id"])
 app.include_router(router)
+app.include_router(group_router)
 
 
 @app.exception_handler(TwiggyError)
