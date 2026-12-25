@@ -117,7 +117,7 @@ async def join(session: AsyncSession, token: str, person: GroupPerson) -> str:
 
 async def view(session: AsyncSession, token: str, key: str | None) -> GuestView:
     link, host = await _link(session, token)
-    base = GuestView(host=host.name.split(" ")[0] or "Your friend", status=_status(link), joined=False)
+    base = GuestView(host=host.name.split(" ")[0], status=_status(link), joined=False)
     member = await _guest(session, link, key)
     if member is None or base.status != "open":  # the cart is only for people in the group
         return base

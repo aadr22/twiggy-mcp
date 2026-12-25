@@ -1,8 +1,11 @@
 "use client";
 
-import { Bike, ChefHat, CircleCheck, ClipboardCheck, Clock, Flame, House, ShoppingBag, Users, X } from "lucide-react";
+import { Bike, ChefHat, CircleCheck, ClipboardCheck, Clock, Flame, House, ShoppingBag, X } from "lucide-react";
+import { rupees } from "@/lib/rupees";
+import FoodMark from "./FoodMark";
+import GroupBox from "./GroupBox";
 
-export type CartLine = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; spice_level: number; veg_type: string };
+export type CartLine = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; spice_level: number; veg_type: string; added_by?: string[] };
 export type Cart = { restaurant_id: string | null; restaurant_name: string | null; items: CartLine[]; total: number; eta_minutes: number | null; budget: number; over_budget: boolean;
   group?: { name: string; diet: string; allergens: string[] }[]; people?: number; per_person?: number; conflicts?: string[] };
 export type Order = { order_id: string; status: string; restaurant_name: string; total: number; expected_delivery_at: string; items: CartLine[] };
@@ -14,40 +17,6 @@ const STEPS = [
   ["OUT_FOR_DELIVERY", "Out for delivery", Bike],
   ["DELIVERED", "Delivered", House],
 ] as const;
-const MARK: Record<string, [label: string, tone: string]> = {
-  veg: ["Vegetarian", "border-[#15803d] text-[#15803d] dark:border-[#4ade80] dark:text-[#4ade80]"],
-  egg: ["Contains egg", "border-[#a16207] text-[#a16207] dark:border-[#facc15] dark:text-[#facc15]"],
-  nonveg: ["Non-vegetarian", "border-[#b91c1c] text-[#b91c1c] dark:border-[#f87171] dark:text-[#f87171]"],
-};
-const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-
-/** Who else is eating: every dish is checked against all of them by the server. */
-function GroupBox({ cart, busy, onSay }: { cart: Cart; busy: boolean; onSay: (t: string) => void }) {
-  if (!cart.group?.length) return null;
-  return (
-    <section aria-label="Group order" className="mb-3 rounded-lg bg-raised p-4">
-      <p className="flex items-center gap-2 font-semibold"><Users className="size-4" aria-hidden="true" /> {cart.conflicts?.length ? "Not safe for everyone yet" : `Safe for ${cart.people === 2 ? "both" : `all ${cart.people}`} of you`}</p>
-      <ul className="mt-2 space-y-1 text-sm text-muted">
-        {cart.group.map((p, i) => (
-          <li key={i}><span className="text-ink">{p.name}</span>: {[p.diet, ...p.allergens.map((a) => `no ${a.replace("_", " ")}`)].join(", ")}</li>
-        ))}
-      </ul>
-      {cart.conflicts?.map((c) => <p key={c} className="mt-2 text-sm text-danger">{c}</p>)}
-      <button disabled={busy} onClick={() => onSay("Remove the group, it's just for me")} className="mt-2 min-h-11 text-sm font-semibold underline disabled:opacity-50">Order just for me</button>
-    </section>
-  );
-}
-
-/** The square-and-dot mark used on Indian food packaging. */
-function FoodMark({ type }: { type: string }) {
-  const [label, tone] = MARK[type] ?? MARK.nonveg;
-  return (
-    <span role="img" aria-label={label} title={label} className={`mt-1 grid size-3.5 shrink-0 place-items-center rounded-[2px] border-[1.5px] ${tone}`}>
-      <span className="size-1.5 rounded-full bg-current" />
-    </span>
-  );
-}
-
 function CartTicket({ cart, busy, onSay }: { cart: Cart; busy: boolean; onSay: (t: string) => void }) {
   return (
     <div className="ticket rounded-t-lg bg-raised p-4">
@@ -67,6 +36,7 @@ function CartTicket({ cart, busy, onSay }: { cart: Cart; busy: boolean; onSay: (
                   <Flame className="size-3.5" aria-hidden="true" />{l.spice_level > 0 ? `Spice ${l.spice_level}/5` : "Not spicy"}
                 </span>
               </p>
+              {!!l.added_by?.length && <p className="text-sm text-muted">Added by {l.added_by.join(", ")}</p>}
             </div>
             <span className="tabular-nums">{rupees(l.line_total)}</span>
           </li>
@@ -108,10 +78,11 @@ function OrderCard({ order }: { order: Order }) {
   );
 }
 
-type Props = { cart: Cart | null; orders: Order[]; busy: boolean; open: boolean; onClose: () => void; onSay: (t: string) => void };
+type Props = { cart: Cart | null; orders: Order[]; busy: boolean; open: boolean; onClose: () => void; onSay: (t: string) => void;
+  link: string | null; onLink: (token: string | null) => void };
 
 /** Side panel on desktop; opened from the header as a full-screen view on phones. */
-export default function CartPanel({ cart, orders, busy, open, onClose, onSay }: Props) {
+export default function CartPanel({ cart, orders, busy, open, onClose, onSay, link, onLink }: Props) {
   const live = orders.filter((o) => o.status !== "CANCELLED").slice(0, 2);
   return (
     <aside aria-label="Cart and orders" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
@@ -122,7 +93,7 @@ export default function CartPanel({ cart, orders, busy, open, onClose, onSay }: 
           <X className="size-5" aria-hidden="true" />
         </button>
       </div>
-      {cart && <GroupBox cart={cart} busy={busy} onSay={onSay} />}
+      {cart && <GroupBox cart={cart} busy={busy} onSay={onSay} link={link} onLink={onLink} />}
       {cart && cart.items.length > 0 ? <CartTicket cart={cart} busy={busy} onSay={onSay} /> : (
         <div className="rounded-lg border-2 border-dashed border-line p-6 text-center text-muted">
           <ShoppingBag className="mx-auto mb-2 size-6" aria-hidden="true" />

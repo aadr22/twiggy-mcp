@@ -152,7 +152,7 @@ class GuestLine(BaseModel):
 
 class GuestView(BaseModel):
     """The group order as a friend may see it: never the user's address, budget, allergies or email."""
-    host: str
+    host: str = Field(description="The user's first name; empty for a guest account")
     status: Literal["open", "ordered", "closed", "expired"]
     joined: bool
     you: GroupPerson | None = None

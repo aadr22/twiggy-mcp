@@ -1,16 +1,11 @@
 "use client";
 
-import { Check, MessageCircle, ShieldCheck, Timer } from "lucide-react";
+import { MessageCircle, ShieldCheck, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CITIES, type Diet } from "@/lib/profileOptions";
 import Brand from "./Brand";
+import DietFields from "./DietFields";
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const DIETS = [
-  ["veg", "Vegetarian"],
-  ["jain", "Jain"],
-  ["eggetarian", "Eggetarian"],
-  ["nonveg", "Non-veg"],
-] as const;
 const MODES = [["demo", "Guest"], ["signup", "Sign up"], ["login", "Log in"]] as const;
 type Mode = (typeof MODES)[number][0];
 const SUBMIT: Record<Mode, string> = { demo: "Start ordering as a guest", signup: "Create account", login: "Log in" };
@@ -19,12 +14,10 @@ const PROMISES = [
   [MessageCircle, "Nothing is ordered until you say yes."],
   [Timer, "Follow your order live, from kitchen to door."],
 ] as const;
-const ALLERGENS = ["peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"];
-
 export default function Login() {
   const [mode, setMode] = useState<Mode>("demo");
   const [form, setForm] = useState({
-    email: "", password: "", name: "", diet: "veg", city: "Bengaluru", address: "", budget: 500,
+    email: "", password: "", name: "", diet: "veg" as Diet, city: "Bengaluru", address: "", budget: 500,
     allergens: [] as string[],
   });
   const [error, setError] = useState("");
@@ -47,8 +40,6 @@ export default function Login() {
   }
 
   const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
-  const toggleAllergen = (a: string) =>
-    set("allergens", form.allergens.includes(a) ? form.allergens.filter((x) => x !== a) : [...form.allergens, a]);
   const field = "mt-1.5 min-h-11 w-full rounded-lg border border-muted bg-raised px-3 text-base font-normal";
   const label = "block text-sm font-semibold";
 
@@ -100,30 +91,7 @@ export default function Login() {
           )}
           {mode !== "login" && (
             <>
-              <fieldset>
-                <legend className={label}>What do you eat?</legend>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
-                  {DIETS.map(([v, l]) => (
-                    <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-muted px-3 has-checked:border-brand-text has-checked:ring-1 has-checked:ring-brand-text">
-                      <input type="radio" name="diet" value={v} checked={form.diet === v} onChange={() => set("diet", v)} className="size-4 accent-brand-text" />{l}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend className={label}>Any allergies?</legend>
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  {ALLERGENS.map((a) => {
-                    const on = form.allergens.includes(a);
-                    return (
-                      <button key={a} type="button" aria-pressed={on} onClick={() => toggleAllergen(a)}
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 capitalize transition-colors ${on ? "border-danger bg-danger-soft font-semibold text-danger" : "border-muted hover:bg-panel"}`}>
-                        {on && <Check className="size-4" aria-hidden="true" />}{a.replace("_", " ")}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
+              <DietFields diet={form.diet} allergens={form.allergens} onDiet={(d) => set("diet", d)} onAllergens={(a) => set("allergens", a)} />
               <div className="grid grid-cols-2 gap-3">
                 <label className={label}>City
                   <select className={field} value={form.city} onChange={(e) => set("city", e.target.value)}>
