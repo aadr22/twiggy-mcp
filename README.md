@@ -206,5 +206,6 @@ restaurant serves paneer biryani).
 
 ## AI usage log
 
-See [docs/AI_USAGE.md](docs/AI_USAGE.md). Built with Claude Code and the ECC plugin (agents, skills
+See [docs/AI_USAGE.md](docs/AI_USAGE.md): where AI helped, where it was checked and what it got wrong, and where it is
+deliberately not used. Built with Claude Code and the ECC plugin (agents, skills
 and rules in `.claude/rules/ecc`).

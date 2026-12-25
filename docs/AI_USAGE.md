@@ -1,4 +1,52 @@
-# AI usage log
+# How AI was used
+
+Claude Code wrote almost all of the code, tests and docs in this repo, directed by Aadil. This page says where that
+helped, how its work was checked, and where AI is deliberately not trusted. The [daily log](#daily-log) is below.
+
+## Where AI helped
+
+- **Building:** the API, MCP server, Genie, tests and docs, from the brief and Aadil's decisions.
+- **Attacking its own work:** 18 trap tasks for allergens, diet, budget and injected text, also run with a generic agent
+  that has none of Genie's instructions.
+- **In the product:** Gemini understands the request, picks dishes and writes the replies.
+
+## Where AI is not used
+
+The model suggests; ordinary code decides. None of these depend on a model's answer:
+
+| Decision | Made by |
+|---|---|
+| Is this dish safe for the diet and allergies? | `rules.py`, `cart.py` |
+| Was this exact cart previewed? | Confirmation id in the database, `orders.py` |
+| Did the user really say yes? | Word whitelist, `yes.ts` |
+| Is a second yes needed above ₹2,000 or the budget? | `orders.py`, `agent.ts` |
+| Delivery time and order status | Arithmetic, `rules.py`, `orders.py` |
+| Did an eval task pass? | Fixed checks in `evals/run.ts`, not a model judging a model |
+
+## What Aadil decided
+
+- Python FastAPI for the backend, instead of the all-TypeScript setup first proposed.
+- Render's free plan with a keep-awake ping.
+- A redesign of the first interface, and a challenge to its fixed suggestion cards, which now change with the
+  user's diet, the time and the weather.
+
+## Where checking caught the AI out
+
+| What was wrong | Caught by | What changed |
+|---|---|---|
+| Genie re-added a dish after "yes": ₹272 became ₹544 | Eval #1 | A yes turn can only place the previewed cart |
+| Genie forgot "under 150" and ordered a ₹270 dish | Eval #34 | Code reads the limit and repeats it every turn |
+| "Haan lekin kam spicy" (yes, but less spicy) counted as a yes | Hinglish testing | Every word must be a known go-ahead word |
+| A suggestion card showed a wrong price | Comparing it with the dataset | Prices removed from the cards |
+| Friends with Hindi names could not join a group order | A test with a Hindi name | Names in any script are accepted |
+| The keep-awake ping was documented as every 10 minutes but ran about every 5 hours | Reading the run history | An outside monitor is recommended; the server starts faster |
+
+## Not checked
+
+- Group links, spoken replies and profile editing have not been run with the live model (see the README's eval notes).
+- The evals check hard rules and flow, not whether a suggestion is tasty.
+
+## Daily log
 
 | Date | Tool | What it did |
 |---|---|---|
