@@ -1,6 +1,9 @@
 """REST endpoints for the Commerce API (Genie UI + required eval contract)."""
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import AsyncIterator
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -11,7 +14,7 @@ from .deps import CURRENT_USER, DB
 from .errors import TwiggyError
 from .events import order_events, order_reader
 from .models import User
-from .ratelimit import limit
+from .ratelimit import SlidingWindow, limit, rate_limited
 from .schemas import (
     CartOut,
     EvalTokenIn,
@@ -26,6 +29,9 @@ from .schemas import (
 )
 
 router = APIRouter(prefix="/api")
+LOGIN_PER_ACCOUNT = SlidingWindow(10)  # guessing one password from many addresses
+MAX_STREAMS_PER_USER = 5
+_streams: Counter[str] = Counter()
 
 
 @router.post("/eval/token", response_model=TokenOut, tags=["eval"], dependencies=[Depends(limit("eval_token", 120))])
@@ -44,6 +50,7 @@ async def signup(body: SignupIn, session: AsyncSession = DB) -> TokenOut:
 
 @router.post("/auth/login", response_model=TokenOut, tags=["auth"], dependencies=[Depends(limit("login", 20))])
 async def login(body: LoginIn, session: AsyncSession = DB) -> TokenOut:
+    LOGIN_PER_ACCOUNT.check(body.email.lower())
     from sqlalchemy import func, select
 
     user = await session.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
@@ -75,12 +82,12 @@ async def update_me(body: Profile, user: User = CURRENT_USER,
 async def search(query: str | None = None, cuisine: str | None = None, max_price: int | None = None,
                  min_rating: float | None = None, max_eta_minutes: int | None = None,
                  min_spice: int | None = None, max_spice: int | None = None,
-                 open_now_only: bool = True, limit: int = 10,
+                 open_now_only: bool = True, limit: int = 10, just_for_me: bool = False,
                  user: User = CURRENT_USER, session: AsyncSession = DB) -> SearchOut:
     return await catalog.search(session, user, query=query, cuisine=cuisine, max_price=max_price,
                                 min_rating=min_rating, max_eta_minutes=max_eta_minutes,
                                 min_spice=min_spice, max_spice=max_spice,
-                                open_now_only=open_now_only, limit=limit)
+                                open_now_only=open_now_only, limit=limit, just_for_me=just_for_me)
 
 
 @router.get("/restaurants/{restaurant_id}/menu", response_model=MenuOut, tags=["catalog"])
@@ -93,10 +100,12 @@ class AddIn(BaseModel):
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=50)
     replace_cart: bool = False
+    just_for_me: bool = False
 
 
 class SetQtyIn(BaseModel):
     quantity: int = Field(ge=0, le=50)
+    person: str | None = None
 
 
 @router.get("/cart", response_model=CartOut, tags=["cart"])
@@ -107,13 +116,25 @@ async def get_cart(user: User = CURRENT_USER, session: AsyncSession = DB) -> Car
 @router.post("/cart/items", response_model=CartOut, tags=["cart"])
 async def add_item(body: AddIn, user: User = CURRENT_USER,
                    session: AsyncSession = DB) -> CartOut:
-    return await cart.add(session, user, body.dish_id, body.quantity, body.replace_cart)
+    return await cart.add(session, user, body.dish_id, body.quantity, body.replace_cart,
+                          just_for_me=body.just_for_me)
 
 
 @router.put("/cart/items/{dish_id}", response_model=CartOut, tags=["cart"])
 async def set_item(dish_id: str, body: SetQtyIn, user: User = CURRENT_USER,
                    session: AsyncSession = DB) -> CartOut:
-    return await cart.set_quantity(session, user, dish_id, body.quantity)
+    return await cart.set_quantity(session, user, dish_id, body.quantity, body.person)
+
+
+class SwapIn(BaseModel):
+    dish_id: str
+    new_dish_id: str
+    person: str | None = None
+
+
+@router.post("/cart/swap", response_model=CartOut, tags=["cart"])
+async def swap_item(body: SwapIn, user: User = CURRENT_USER, session: AsyncSession = DB) -> CartOut:
+    return await cart.swap(session, user, body.dish_id, body.new_dish_id, body.person)
 
 
 @router.post("/orders/preview", response_model=PreviewOut, tags=["orders"])
@@ -147,12 +168,26 @@ async def track(order_id: str, user: User = CURRENT_USER,
     return await orders.track(session, user, order_id)
 
 
+async def _counted(user_id: str, events: AsyncIterator[str]) -> AsyncIterator[str]:
+    _streams[user_id] += 1
+    try:
+        async for event in events:
+            yield event
+    finally:
+        _streams[user_id] -= 1
+        if not _streams[user_id]:
+            del _streams[user_id]
+
+
 @router.get("/orders/{order_id}/events", tags=["orders"])
 async def order_stream(order_id: str, user: User = CURRENT_USER,
                        session: AsyncSession = DB) -> StreamingResponse:
     """Live tracking over Server-Sent Events: one `order` event per status change."""
     await orders.track(session, user, order_id)  # 404 before the stream opens
-    return StreamingResponse(order_events(order_reader(user, order_id)), media_type="text/event-stream",
+    if _streams[user.id] >= MAX_STREAMS_PER_USER:  # each open stream reads the order every two seconds
+        raise rate_limited(60)
+    return StreamingResponse(_counted(user.id, order_events(order_reader(user, order_id))),
+                             media_type="text/event-stream",
                              headers={"cache-control": "no-cache", "x-accel-buffering": "no"})
 
 

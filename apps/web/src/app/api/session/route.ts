@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { backend, TOKEN_COOKIE } from "@/lib/backend";
 
-const WEEK = 60 * 60 * 24 * 7;
+const DAY = 60 * 60 * 24; // the token itself lasts as long
 
 /** POST {mode: "login"|"signup"|"demo", ...} -> sets an httpOnly token cookie. */
 export async function POST(req: Request) {
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    maxAge: WEEK,
+    maxAge: DAY,
     path: "/",
   });
   return Response.json({ ok: true });

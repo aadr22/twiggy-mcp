@@ -7,7 +7,7 @@ async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> 
   const { path } = await ctx.params;
   const url = new URL(req.url);
   const body = req.method === "GET" ? undefined : await req.text();
-  const res = await backend(`/api/${path.join("/")}${url.search}`, { method: req.method, body }, token);
+  const res = await backend(`/api/${path.map(encodeURIComponent).join("/")}${url.search}`, { method: req.method, body }, token);
   // Pass the body through as a stream so Server-Sent Events (live tracking) arrive as they happen.
   const type = res.headers.get("content-type") ?? "application/json";
   const headers: Record<string, string> = { "content-type": type };

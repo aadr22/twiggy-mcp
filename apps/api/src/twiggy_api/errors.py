@@ -12,3 +12,7 @@ class TwiggyError(Exception):
 
     def to_dict(self) -> dict[str, object]:
         return {"error": self.code, "message": self.message, **self.details}
+
+    def headers(self) -> dict[str, str]:
+        wait = self.details.get("retry_after")
+        return {"retry-after": str(wait)} if wait else {}
