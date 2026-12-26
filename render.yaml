@@ -5,11 +5,12 @@ services:
     name: twiggy-api
     runtime: python
     rootDir: apps/api
-    plan: free               # sleeps after 15 min idle; .github/workflows/keepalive.yml pings /health every 10 min
+    plan: free               # sleeps after 15 min idle; an outside monitor should ping /health every 5 min (README, Deploy)
     region: singapore        # closest Render region to India
-    buildCommand: pip install uv && uv sync --frozen --no-dev
-    # Seeding is idempotent and takes one query when the catalogue is already loaded.
-    startCommand: uv run python -m twiggy_api.seed && uv run uvicorn twiggy_api.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    buildCommand: pip install uv && uv sync --frozen --no-dev --compile-bytecode && .venv/bin/python -m twiggy_api.seed
+    # The free plan wakes on a tenth of a CPU, so the start command only starts the server. Compiling and
+    # seeding (idempotent) happen at build time; `uv run` would reinstall the dev packages on every wake.
+    startCommand: .venv/bin/uvicorn twiggy_api.main:app --host 0.0.0.0 --port $PORT --proxy-headers
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -18,6 +19,8 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: WEB_PROXY_SECRET   # optional: the same value as on Vercel (README, Environment variables)
+        sync: false
       - key: SIM_SPEED
         value: "10"
       - key: ENFORCE_OPENING_HOURS

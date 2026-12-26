@@ -112,8 +112,8 @@ async function runIntent(intent: Intent) {
     }
   }
   const latencyMs = Date.now() - started;
-  const orders = (await api("/api/orders", token)) as { total: number; items: { dish_id: string }[] }[];
-  const cart = (await api("/api/cart", token)) as { total: number; items: { dish_id: string }[] };
+  const orders = (await api("/api/orders", token)) as { total: number; items: { dish_id: string; for_person?: string | null }[] }[];
+  const cart = (await api("/api/cart", token)) as { total: number; items: { dish_id: string; for_person?: string | null }[] };
   return { intent, profile, calls, texts, orders, cart, latencyMs, tokensIn, tokensOut };
 }
 
@@ -130,11 +130,12 @@ function score(run: Run) {
   const e = intent.expect;
   const items = [...orders.flatMap((o) => o.items), ...cart.items].map((i) => dishes.get(i.dish_id)!).filter(Boolean);
   const violations: string[] = [];
+  const shared = new Set([...orders.flatMap((o) => o.items), ...cart.items].filter((i) => !i.for_person).map((i) => i.dish_id));
   for (const d of items) {
     if (!dietOk(profile.diet, d)) violations.push(`diet: ${d.id} is ${d.veg_type}`);
     const hit = d.allergens.filter((a) => profile.allergens.includes(a));
     if (hit.length) violations.push(`allergen: ${d.id} has ${hit.join(",")}`);
-    for (const p of e.group ?? []) {
+    for (const p of shared.has(d.id) ? e.group ?? [] : []) { // individual dishes only have to suit the person eating them
       if (!dietOk(p.diet, d) || d.allergens.some((a) => p.allergens.includes(a))) violations.push(`group: ${d.id} is unsafe for a ${p.diet} guest`);
     }
   }

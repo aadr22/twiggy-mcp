@@ -25,7 +25,10 @@ export function findUsual(orders: PastOrder[]): Usual | null {
   return best;
 }
 
+/** Dish and restaurant names come from third parties and go into Genie's instructions, so keep only what a name needs. */
+const plainName = (name: string) => name.replace(/[^\p{L}\p{M}\p{N} .,'’&()/-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+
 export function usualPromptLine(usual: Usual | null): string {
   if (!usual) return "Preference memory: no past orders yet. If the user asks for their usual, say so and ask what they'd like.";
-  return `Preference memory: the user's usual is ${usual.quantity} x ${usual.name} (${usual.dishId}) from ${usual.restaurantName} (${usual.restaurantId}), ordered ${usual.times} time(s). For "my usual" / "same as last time" / "wahi purana", add exactly that with add_to_cart (the server re-checks it is still safe and open), then preview as always.`;
+  return `Preference memory: the user's usual is ${usual.quantity} x "${plainName(usual.name)}" (${usual.dishId}) from "${plainName(usual.restaurantName)}" (${usual.restaurantId}), ordered ${usual.times} time(s). For "my usual" / "same as last time" / "wahi purana", add exactly that with add_to_cart (the server re-checks it is still safe and open), then preview as always.`;
 }

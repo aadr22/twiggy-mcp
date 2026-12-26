@@ -27,6 +27,13 @@ def _seeded():
     Path("test.db").unlink(missing_ok=True)
 
 
+@pytest.fixture(autouse=True)
+def _fresh_limits():
+    from twiggy_api import ratelimit
+
+    ratelimit.reset()
+
+
 @pytest.fixture
 async def client():
     from twiggy_api.main import app

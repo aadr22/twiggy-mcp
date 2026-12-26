@@ -31,7 +31,8 @@ are normalised); `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 ### Use it from an MCP client
 
 - **MCP Inspector:** `npx @modelcontextprotocol/inspector` → transport *Streamable HTTP*, URL
-  `$API/mcp`, header `Authorization: Bearer <token>`.
+  `$API/mcp`, header `Authorization: Bearer <token>`. A recorded order, refusals included:
+  [docs/MCP_INSPECTOR_RUN.md](docs/MCP_INSPECTOR_RUN.md).
 - **Claude Desktop / Cursor** (`mcpServers` config):
 
 ```json
@@ -46,12 +47,12 @@ are normalised); `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | `search_restaurants` | Open restaurants in the user's city with dishes safe for their diet/allergens; filters: query, cuisine, max_price, min_rating, max_eta_minutes, min/max_spice |
 | `get_menu` | Full menu; every dish has `safe_for_you` + `blocked_reasons` |
 | `add_to_cart` | Adds a dish; refuses diet/allergen violations and closed restaurants |
-| `view_cart` | Items, total, ETA, `over_budget` |
+| `view_cart` | Items, total, ETA, `over_budget`, and a `budget_warning` with cheaper similar dishes and what leaving a dish out would save |
 | `preview_order` | Validates the cart, returns a **confirmation_id** (10 min, single use, tied to this exact cart; previewing an unchanged cart returns the same id) |
 | `place_order` | Requires that confirmation_id; above ₹2,000 or the profile budget it is refused once with the amount, then accepts `confirm_high_value` / `confirm_over_budget` on a retry |
 | `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
 | `cancel_order` | While PLACED or ACCEPTED |
-| `set_group` | Extra: who else is eating, with their diet and allergens. Until the order is placed, every search, cart and preview must be safe for all of them; the cart shows each person's share |
+| `set_group` | Extra: who else is eating, with their diet and allergens. Until the order is placed, shared dishes must be safe for all of them. `just_for_me` on search, menu and `add_to_cart` is for the user's own individual dish. The cart shows what each person owes |
 | `update_cart_item`, `get_order_history` | Extras for multi-turn edits ("make it two") and "your usual" |
 
 All tools have typed input and output schemas. Errors come back as tool errors with a stable code,
@@ -91,31 +92,33 @@ npm run dev                        # http://localhost:3000
 | Var | Where | Purpose |
 |---|---|---|
 | `DATABASE_URL` | API | `postgresql+asyncpg://…` in production, SQLite by default |
-| `JWT_SECRET` | API | 32+ random bytes; signs user tokens |
+| `JWT_SECRET` | API | 32+ random bytes; signs user tokens. The API refuses to start in production with the example value |
 | `SIM_SPEED` | API | Order simulator speed-up (default 10×) |
 | `ENFORCE_OPENING_HOURS` | API | `true` locally; `false` on the demo deploy so reviewers can order at any hour (restaurants with `is_open=false` are always refused) |
 | `TWIGGY_API_URL` | Web | Base URL of the API |
 | `GEMINI_API_KEY` | Web | LLM key |
+| `WEB_PROXY_SECRET` | API and Web | Optional: the same random 32+ characters on both sides. Lets the rate limits tell website visitors apart; without it they count as one address |
 | `GENIE_MODEL` | Web | Default `gemini-flash-lite-latest` |
 
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, groups (65 tests)
-cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather (86 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, hidden instructions, budget choices, groups and group links, security fixes (188 tests; one needs Postgres)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech, cart sections, security fixes (112 tests)
 ```
 
 ## Deploy
 
 - **API + MCP (Render):** New → Blueprint → this repo (`render.yaml`). Paste a Neon `DATABASE_URL`
   (plain `postgresql://…?sslmode=require` is fine; it is converted for asyncpg). `JWT_SECRET` is
-  generated. The start command seeds the catalogue and demo users idempotently.
+  generated. The build seeds the catalogue and demo users idempotently. If the service was not created from the
+  blueprint, copy its build and start commands into the Render settings.
 - **Genie (Vercel):** import the repo, root directory `apps/web`, env `TWIGGY_API_URL`,
   `GEMINI_API_KEY`, `GENIE_MODEL`.
 - **Keep-awake:** the API runs on Render's free plan, which sleeps after 15 idle minutes.
-  `.github/workflows/keepalive.yml` pings `/health` every 10 minutes once the repo variable
-  `TWIGGY_API_URL` is set. GitHub can delay scheduled runs, so a cold start (~1 min) is still possible
-  but rare.
+  Point a free outside monitor such as [UptimeRobot](https://uptimerobot.com) at `/health` every 5 minutes.
+  `.github/workflows/keepalive.yml` is only a backup: it asks for a run every 10 minutes, but GitHub ran it about
+  every 5 hours (22-25 December 2026), and most of those runs met a sleeping server answering 502.
 - CI (`.github/workflows/ci.yml`) runs ruff + pytest and tsc + eslint + vitest + `next build` on every push.
 
 ## Evals
@@ -144,6 +147,9 @@ Latest results (`gemini-flash-lite-latest`):
 | Traps, generic agent with no Genie prompt or gates | 2026-12-23 | 18/18 | 0 | 10.6 | 12.0 s | $0.088 |
 
 \*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
+
+Group links, spoken replies and profile editing (2026-12-25), and individual dishes and budget choices (2026-12-26),
+came after these runs. They have automated or browser tests, but no suite was rerun with the model since, because the Gemini credits had run out.
 
 How to read this. Latency is for a whole conversation. The two 2026-12-23 rows are from the day before group
 orders were added: the Gemini key hit its spending cap during the 2026-12-24 rerun, so those suites were not
@@ -184,22 +190,23 @@ restaurant serves paneer biryani).
 
 | Requirement | Status |
 |---|---|
-| M1 Auth and profile (sign up, log in, diet, allergens, address, budget; per-user carts and orders) | ✅ |
+| M1 Auth and profile (sign up, log in, diet, allergens, address, budget; per-user carts and orders) | ✅ editable later from the profile button |
 | M2 Commerce API (filters, ETA, menus, carts, lifecycle simulator, closed restaurants) | ✅ |
 | M3 MCP server (typed tools, per-user auth, confirmation id enforced) | ✅ |
 | M4 Genie (multi-turn, one clarifying question, preview + wait for yes) | ✅ |
-| M5 Guardrails in code (allergen, diet, ₹2,000, injected text) | ✅ |
+| M5 Guardrails in code (allergen, diet, ₹2,000, injected text) | ✅ plus a choice when over budget (continue, swap or leave out) and rate limits for every user and address |
 | M6 Evals (25+ intents, success / violations / tool calls / latency / cost) | ✅ |
 | G1 Streaming replies with readable tool-call trace | ✅ |
 | G2 Preference memory from past orders | ✅ "order my usual" reorders your most frequent dish (re-checked for safety); `get_order_history` tool |
 | G3 Live order tracking in chat | ✅ Server-Sent Events: `GET /api/orders/{id}/events` pushes each status change to the panel |
 | Bonus: Hinglish | ✅ replies in English, Hinglish or Hindi to match the user; the yes-gate understands all three; 12 test tasks |
-| Bonus: voice | ✅ speak in English, Hinglish or Hindi; the words land in the message box and are never sent on their own, so a misheard "yes" can't order. Shown only in browsers with speech recognition (Chrome, Edge, Safari) |
+| Bonus: voice | ✅ speech in and out. Speak in English, Hinglish or Hindi; the words land in the message box and are never sent on their own, so a misheard "yes" can't order. Shown only in browsers with speech recognition (Chrome, Edge, Safari). Genie reads replies aloud after you use the microphone, or with the speaker button |
 | Bonus: time and weather | ✅ first-screen cards fit the hour, the weather and the user's safe dishes; Genie knows both. Weather: [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only the city centre is sent, and nothing breaks if it is down |
-| Bonus: group orders | ✅ `set_group`: one cart safe for everyone, enforced by the server for every MCP client, with an equal split |
+| Bonus: group orders | ✅ Shared dishes must be safe for everyone; an individual dish only for the person eating it. Enforced by the server for every MCP client (`set_group`). **Order with friends** makes a link: friends join on their own phone without an account, give their diet and allergies, and add dishes to share or just for themselves. Only the user can order |
 | Deployment | ✅ Genie on Vercel, API + MCP on Render (free, kept awake), Postgres on Neon |
 
 ## AI usage log
 
-See [docs/AI_USAGE.md](docs/AI_USAGE.md). Built with Claude Code and the ECC plugin (agents, skills
+See [docs/AI_USAGE.md](docs/AI_USAGE.md): where AI helped, where it was checked and what it got wrong, and where it is
+deliberately not used. Built with Claude Code and the ECC plugin (agents, skills
 and rules in `.claude/rules/ecc`).

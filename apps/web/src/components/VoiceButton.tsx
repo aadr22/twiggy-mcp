@@ -27,13 +27,13 @@ const PROBLEMS: Record<string, string> = {
   network: "Voice needs an internet connection. You can type instead.",
 };
 
-type Props = { disabled: boolean; onText: (text: string) => void; onDone: () => void; onProblem: (message: string) => void };
+type Props = { disabled: boolean; onStart: () => void; onText: (text: string) => void; onDone: () => void; onProblem: (message: string) => void };
 
 /**
  * Speaks into the message box and never sends by itself: a misheard "yes" must not be able to place an
  * order, so the user reads the words first. Not shown in browsers without speech recognition.
  */
-export default function VoiceButton({ disabled, onText, onDone, onProblem }: Props) {
+export default function VoiceButton({ disabled, onStart, onText, onDone, onProblem }: Props) {
   const supported = useSyncExternalStore(never, () => Boolean(engine()), () => false);
   const [lang, setLang] = useState(0);
   const [listening, setListening] = useState(false);
@@ -56,6 +56,7 @@ export default function VoiceButton({ disabled, onText, onDone, onProblem }: Pro
     mic.onend = () => { setListening(false); onDone(); };
     current.current = mic;
     onProblem("");
+    onStart();
     try {
       mic.start();
       setListening(true);

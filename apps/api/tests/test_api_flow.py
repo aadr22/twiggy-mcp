@@ -111,3 +111,8 @@ async def test_signup_login(client):
     assert ok.status_code == 200
     bad = await client.post("/api/auth/login", json={"email": "a@b.co", "password": "wrongpass1"})
     assert bad.status_code == 401
+
+
+async def test_health_answers_uptime_monitors(client):
+    assert (await client.get("/health")).status_code == 200
+    assert (await client.head("/health")).status_code == 200  # monitors send HEAD by default

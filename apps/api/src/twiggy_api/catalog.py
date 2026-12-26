@@ -71,10 +71,11 @@ async def search(session: AsyncSession, user: User, *, query: str | None = None,
                  cuisine: str | None = None, max_price: int | None = None,
                  min_rating: float | None = None, max_eta_minutes: int | None = None,
                  min_spice: int | None = None, max_spice: int | None = None,
-                 open_now_only: bool = True, limit: int = 10) -> SearchOut:
+                 open_now_only: bool = True, limit: int = 10, just_for_me: bool = False) -> SearchOut:
     """Restaurants in the user's city with dishes that are safe for them and match the filters.
 
-    Diet and allergen filtering is always applied and cannot be turned off.
+    Diet and allergen filtering is always applied and cannot be turned off. In a group order it covers
+    everyone, unless the user is choosing an individual dish (just_for_me).
     """
     limit = max(1, min(limit, MAX_RESULTS))
     stmt = (select(Restaurant).options(selectinload(Restaurant.dishes))
@@ -83,7 +84,7 @@ async def search(session: AsyncSession, user: User, *, query: str | None = None,
         stmt = stmt.where(func.lower(Restaurant.cuisine) == cuisine.strip().lower())
     restaurants = (await session.scalars(stmt)).all()
     now = datetime.now().astimezone()
-    group = await group_svc.members(session, user)
+    group = [] if just_for_me else await group_svc.members(session, user)
     q = query.strip() if query else None
     results: list[RestaurantOut] = []
     for r in restaurants:
@@ -116,9 +117,9 @@ async def get_restaurant(session: AsyncSession, restaurant_id: str) -> Restauran
     return r
 
 
-async def menu(session: AsyncSession, user: User, restaurant_id: str) -> MenuOut:
+async def menu(session: AsyncSession, user: User, restaurant_id: str, just_for_me: bool = False) -> MenuOut:
     r = await get_restaurant(session, restaurant_id)
     view = restaurant_view(r, user)
-    group = await group_svc.members(session, user)
+    group = [] if just_for_me else await group_svc.members(session, user)
     dishes = sorted((dish_view(d, user, view.distance_km, group) for d in r.dishes), key=lambda d: d.id)
     return MenuOut(restaurant=view, dishes=dishes)

@@ -88,6 +88,51 @@ class GroupMember(Base):
     allergens: Mapped[list[str]] = mapped_column(JSON, default=list)
 
 
+class GroupLink(Base):
+    """A link the user shares so friends can join the group and add dishes themselves."""
+
+    __tablename__ = "group_links"
+    token: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # NULL while friends can use it, then why it ended: "ordered" or "closed".
+    ended: Mapped[str | None] = mapped_column(String(8))
+
+
+class GroupGuest(Base):
+    """A friend who joined by link. The key is their only credential; it works for this one group."""
+
+    __tablename__ = "group_guests"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    link_token: Mapped[str] = mapped_column(ForeignKey("group_links.token"), index=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("group_members.id", ondelete="CASCADE"), unique=True)
+    member: Mapped[GroupMember] = relationship()
+
+
+class GroupPick(Base):
+    """How many of a dish in the shared cart a friend added."""
+
+    __tablename__ = "group_picks"
+    member_id: Mapped[int] = mapped_column(ForeignKey("group_members.id", ondelete="CASCADE"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+
+
+class IndividualItem(Base):
+    """A dish in a group order for one person only, checked against that person's rules, not the group's.
+
+    member_id NULL is the signed-in user; anyone else is a friend who joined by link and chose it themselves.
+    """
+
+    __tablename__ = "individual_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("group_members.id", ondelete="CASCADE"), index=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+    dish: Mapped[Dish] = relationship()
+
+
 class OrderConfirmation(Base):
     """Issued by preview_order; place_order must present a valid, unexpired, unused one."""
 

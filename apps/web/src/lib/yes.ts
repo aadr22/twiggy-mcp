@@ -6,7 +6,7 @@
  */
 const words = (s: string) => new Set(s.split(" "));
 
-const YES = words("yes yeah yep yup y ok okay sure confirm confirmed haan han haa ha haanji hanji bilkul theek thik sahi chalo हाँ हां जी ठीक बिल्कुल");
+const YES = words("continue yes yeah yep yup y ok okay sure confirm confirmed haan han haa ha haanji hanji bilkul theek thik sahi chalo हाँ हां जी ठीक बिल्कुल");
 const ACTIONS = [
   /\b(go ahead|do it|order it|place (it|the order|my order|this order|order))\b/,
   /\b(kar|kr|mangwa|manga|bhej|laga) (do|dijiye|dena)\b/,
@@ -14,7 +14,7 @@ const ACTIONS = [
   /(कर दो|कर दीजिए|ऑर्डर करो)/,
 ];
 const FILLER = words(
-  "please pls thanks thank you go ahead do it that this order place the my and is fine good great perfect i am " +
+  "anyway please pls thanks thank you go ahead do it that this order place the my and is fine good great perfect i am " +
   "ji bhai yaar kar kr do dijiye dena karo kijiye kardo krdo mangwa manga mangwado bhej laga hai isko ise yeh ye order " +
   "है कर दो दीजिए करो ऑर्डर इसे प्लीज़ प्लीज",
 );

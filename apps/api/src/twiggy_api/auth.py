@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import secrets
 from datetime import UTC, datetime, timedelta
+from functools import cache
 
 import jwt
+from anyio import CapacityLimiter, to_thread
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from sqlalchemy import func, select
@@ -18,19 +20,29 @@ from .schemas import Profile
 
 _hasher = PasswordHasher()
 _ALGO = "HS256"
+# Hashing is slow and uses 64 MB on purpose: it runs off the event loop, a few at a time.
+_hashing = CapacityLimiter(2)
 
 
-def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+@cache
+def _nobodys_hash() -> str:
+    return _hasher.hash(secrets.token_urlsafe())
 
 
-def verify_password(password: str, hashed: str | None) -> bool:
-    if not hashed:
-        return False
+def _verify(password: str, hashed: str | None) -> bool:
     try:
-        return _hasher.verify(hashed, password)
+        # With no account, check against a hash nobody has, so the reply takes as long as a wrong password.
+        return _hasher.verify(hashed or _nobodys_hash(), password) and hashed is not None
     except VerifyMismatchError:
         return False
+
+
+async def hash_password(password: str) -> str:
+    return await to_thread.run_sync(_hasher.hash, password, limiter=_hashing)
+
+
+async def verify_password(password: str, hashed: str | None) -> bool:
+    return await to_thread.run_sync(_verify, password, hashed, limiter=_hashing)
 
 
 def issue_token(user_id: str) -> str:
@@ -53,6 +65,14 @@ async def user_from_token(session: AsyncSession, token: str) -> User:
     if user is None:
         raise TwiggyError("unauthorized", "User no longer exists.", status=401)
     return user
+
+
+async def lock(session: AsyncSession, user: User) -> None:
+    """Changes to one user's cart, group and orders happen one at a time (Postgres; SQLite has one writer).
+
+    Always the first lock taken, so two requests can never wait for each other.
+    """
+    await session.refresh(user, with_for_update=True)
 
 
 async def city_centroid(session: AsyncSession, city: str) -> tuple[float, float]:
@@ -94,7 +114,7 @@ async def create_user(session: AsyncSession, profile: Profile, email: str | None
             raise TwiggyError("email_taken", "An account with this email already exists.", status=409)
     user = User(
         email=(email or f"eval-{secrets.token_hex(8)}@eval.twiggy.local").lower(),
-        password_hash=hash_password(password) if password else None,
+        password_hash=await hash_password(password) if password else None,
     )
     await apply_profile(session, user, profile)
     session.add(user)

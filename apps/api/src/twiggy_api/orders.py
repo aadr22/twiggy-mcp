@@ -10,14 +10,14 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import auth, rules
 from . import cart as cart_svc
 from . import group as group_svc
-from . import rules
 from .catalog import get_restaurant
 from .config import get_settings
 from .db import SessionLocal
 from .errors import TwiggyError
-from .models import ConfirmationWarning, Dish, Order, OrderConfirmation, User
+from .models import ConfirmationWarning, Order, OrderConfirmation, User
 from .schemas import CartLine, CartOut, OrderOut, PreviewOut
 
 ACCEPT_AT_MIN = 1
@@ -38,6 +38,7 @@ def _aware(dt: datetime) -> datetime:
 
 
 async def preview(session: AsyncSession, user: User) -> PreviewOut:
+    await auth.lock(session, user)
     cart = await cart_svc.view(session, user)
     if not cart.items:
         raise TwiggyError("empty_cart", "Your cart is empty.", status=409)
@@ -45,17 +46,13 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
                                   enforce_hours=get_settings().enforce_opening_hours):
         raise TwiggyError("restaurant_closed", f"{restaurant.name} is not taking orders right now.", status=409)
-    group = await group_svc.members(session, user)
-    for line in cart.items:  # profile or group may have changed since items were added
-        dish = await session.get(Dish, line.dish_id)
-        if dish is not None:
-            cart_svc.check_dish_allowed(user, dish, group)
+    await cart_svc.check_all(session, user)
     s = get_settings()
     high_value = cart.total > s.high_value_threshold_inr
     over_budget = cart.total > user.budget
     conf = await _live_confirmation(session, user, cart)
     if conf is None:
-        conf = OrderConfirmation(user_id=user.id, cart_hash=cart_svc.cart_hash(cart), total=cart.total,
+        conf = OrderConfirmation(user_id=user.id, cart_hash=cart_svc.cart_hash(cart, user), total=cart.total,
                                  requires_high_value_ack=high_value,
                                  expires_at=_now() + timedelta(seconds=s.confirmation_ttl_seconds))
         session.add(conf)
@@ -64,9 +61,9 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     if high_value:
         steps.append(f"The total exceeds ₹{s.high_value_threshold_inr}: place_order will stop once and "
                      "ask you to confirm the amount with the user again.")
-    if over_budget:
-        steps.append(f"The total exceeds the user's budget of ₹{user.budget}: place_order will stop once and "
-                     "ask you to get the user's approval for the amount.")
+    if cart.budget_warning:
+        steps.append(f"{cart.budget_warning.message} The choices are in cart.budget_warning. place_order will stop "
+                     "once and ask you to get the user's approval for the amount.")
     return PreviewOut(confirmation_id=conf.id, expires_at=conf.expires_at, cart=cart,
                       deliver_to=user.address, requires_high_value_confirmation=high_value,
                       requires_over_budget_confirmation=over_budget, instructions=" ".join(steps))
@@ -81,7 +78,7 @@ async def _live_confirmation(session: AsyncSession, user: User, cart: CartOut) -
     return await session.scalar(
         select(OrderConfirmation)
         .where(OrderConfirmation.user_id == user.id, OrderConfirmation.used_at.is_(None),
-               OrderConfirmation.cart_hash == cart_svc.cart_hash(cart),
+               OrderConfirmation.cart_hash == cart_svc.cart_hash(cart, user),
                OrderConfirmation.expires_at > _now() + MIN_REUSE_TIME)
         .order_by(OrderConfirmation.expires_at.desc()).limit(1))
 
@@ -100,11 +97,13 @@ async def _valid_confirmation(session: AsyncSession, user: User, confirmation_id
 
 async def place(session: AsyncSession, user: User, confirmation_id: str, *,
                 confirm_high_value: bool = False, confirm_over_budget: bool = False) -> OrderOut:
+    await auth.lock(session, user)
     conf = await _valid_confirmation(session, user, confirmation_id)
     cart = await cart_svc.view(session, user)
-    if not cart.items or cart_svc.cart_hash(cart) != conf.cart_hash:
-        raise TwiggyError("cart_changed", "The cart changed after the preview. Call preview_order again.",
-                          status=409)
+    if not cart.items or cart_svc.cart_hash(cart, user) != conf.cart_hash:
+        raise TwiggyError("cart_changed", "The cart or the profile changed after the preview. "
+                          "Call preview_order again.", status=409)
+    await cart_svc.check_all(session, user)  # the catalogue may have changed since the preview
     await _require_second_confirmation(session, user, conf, cart, confirm_high_value, confirm_over_budget)
     restaurant = await get_restaurant(session, cart.restaurant_id or "")
     if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
@@ -117,7 +116,7 @@ async def place(session: AsyncSession, user: User, confirmation_id: str, *,
     conf.used_at = _now()
     session.add(order)
     await cart_svc.clear(session, user)
-    await group_svc.clear(session, user)
+    await group_svc.clear(session, user, ended="ordered")
     await session.flush()
     return _order_view(order, restaurant.name)
 
@@ -151,7 +150,9 @@ async def _require_second_confirmation(session: AsyncSession, user: User, conf: 
         f"ending your reply with that question. Do not say the order is being placed. "
         f"Only after they say yes, call place_order "
         f"with the same confirmation_id and {flags}.",
-        status=409, total=cart.total, required=list(needed))
+        status=409, total=cart.total, required=list(needed),
+        **({"instead_of_continuing": cart.budget_warning.model_dump(include={"swaps", "leave_out"})}
+           if cart.budget_warning else {}))
 
 
 async def _record_warnings(confirmation_id: str, kinds: list[str]) -> None:
