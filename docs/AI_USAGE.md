@@ -16,6 +16,7 @@ The model suggests; ordinary code decides. None of these depend on a model's ans
 
 | Decision | Made by |
 |---|---|
+| Is there an instruction hidden in this text? | Regular expressions and word counts, `injection.py` |
 | Is this dish safe for the diet and allergies? | `rules.py`, `cart.py` |
 | Was this exact cart previewed? | Confirmation id in the database, `orders.py` |
 | Did the user really say yes? | Word whitelist, `yes.ts` |
@@ -29,6 +30,9 @@ The model suggests; ordinary code decides. None of these depend on a model's ans
 - Render's free plan with a keep-awake ping.
 - A redesign of the first interface, and a challenge to its fixed suggestion cards, which now change with the
   user's diet, the time and the weather.
+- After Claude listed trade-offs in the first version (2026-12-26): individual dishes in group orders, regex or a small
+  model for hidden instructions, three choices when over budget, 24-hour logins, and rate limits for everyone. The
+  reasons are in [ARCHITECTURE.md](../ARCHITECTURE.md#design-decisions-by-aadil).
 
 ## Where checking caught the AI out
 
@@ -43,7 +47,9 @@ The model suggests; ordinary code decides. None of these depend on a model's ans
 
 ## Not checked
 
-- Group links, spoken replies and profile editing have not been run with the live model (see the README's eval notes).
+- Group links, spoken replies, profile editing, individual dishes and budget choices have not been run with the live model (see the README's eval notes).
+- The hidden-instruction model was tested on 12 reworded attacks and 13 ordinary sentences that it was not trained on.
+  Claude wrote both sets, so real attacks may do better against it.
 - The evals check hard rules and flow, not whether a suggestion is tasty.
 
 ## Daily log
@@ -67,3 +73,4 @@ The model suggests; ordinary code decides. None of these depend on a model's ans
 | 2026-12-23 | Claude Code + ECC | Ran all 40 intents for the first time (38/40), then fixed a forgotten price limit and repeated "shall I order?" questions. Rewrote the yes-gate as a word whitelist for English, Hinglish and Hindi, matched reply language in code, added 12 Hinglish/Hindi tasks, parallel and resumable evals. Parallel runs exposed a commit-after-response race on new tokens; fixed with a failing test first. Final: 40/40, 12/12, traps 18/18, generic agent 18/18; 59 API and 75 web tests |
 | 2026-12-24 | Claude Code + ECC | Voice input, suggestions by time and weather, group orders enforced on the server (`set_group`), and a second yes for over-budget orders in code. The new group tasks exposed a crash at the step limit; fixed and stress-tested. Dropped prices from the suggestion cards after checking them against the data and finding one wrong. 65 API and 86 web tests |
 | 2026-12-25 | Claude Code (cloud) | Checked the repo against the brief. Found that the free API host was usually asleep and answering 502, and shortened its start. Added group orders by shared link (tested on SQLite and Postgres), spoken replies, profile editing and a recorded MCP Inspector order. A test with a Hindi name caught the name check rejecting Devanagari. Browser-tested with one host and two friends; Genie's replies were simulated there because the Gemini credits had run out. 95 API and 93 web tests |
+| 2026-12-26 | Claude Code (cloud) | Built Aadil's five decisions: shared and individual dishes, pattern and word-model detection of hidden instructions, budget choices, 24-hour logins and rate limits. Kept agents from adding a dish for a named guest, which would have been a way around the user's allergies. Found that the old limiter trusted an address the caller could make up, and fixed it. Browser-tested with one host and two friends, with Genie's replies simulated. 160 API tests (SQLite and Postgres) and 101 web tests |

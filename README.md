@@ -47,12 +47,12 @@ are normalised); `city` is one of Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | `search_restaurants` | Open restaurants in the user's city with dishes safe for their diet/allergens; filters: query, cuisine, max_price, min_rating, max_eta_minutes, min/max_spice |
 | `get_menu` | Full menu; every dish has `safe_for_you` + `blocked_reasons` |
 | `add_to_cart` | Adds a dish; refuses diet/allergen violations and closed restaurants |
-| `view_cart` | Items, total, ETA, `over_budget` |
+| `view_cart` | Items, total, ETA, `over_budget`, and a `budget_warning` with cheaper similar dishes and what leaving a dish out would save |
 | `preview_order` | Validates the cart, returns a **confirmation_id** (10 min, single use, tied to this exact cart; previewing an unchanged cart returns the same id) |
 | `place_order` | Requires that confirmation_id; above ₹2,000 or the profile budget it is refused once with the amount, then accepts `confirm_high_value` / `confirm_over_budget` on a retry |
 | `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED |
 | `cancel_order` | While PLACED or ACCEPTED |
-| `set_group` | Extra: who else is eating, with their diet and allergens. Until the order is placed, every search, cart and preview must be safe for all of them; the cart shows each person's share |
+| `set_group` | Extra: who else is eating, with their diet and allergens. Until the order is placed, shared dishes must be safe for all of them. `just_for_me` on search, menu and `add_to_cart` is for the user's own individual dish. The cart shows what each person owes |
 | `update_cart_item`, `get_order_history` | Extras for multi-turn edits ("make it two") and "your usual" |
 
 All tools have typed input and output schemas. Errors come back as tool errors with a stable code,
@@ -102,8 +102,8 @@ npm run dev                        # http://localhost:3000
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, groups and group links (95 tests)
-cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech (93 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, hidden instructions, budget choices, groups and group links (160 tests)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech, cart sections (101 tests)
 ```
 
 ## Deploy
@@ -147,8 +147,8 @@ Latest results (`gemini-flash-lite-latest`):
 
 \*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
 
-Group links, spoken replies and profile editing (2026-12-25) came after these runs. They have automated or browser
-tests, but no suite was rerun with the model since, because the Gemini credits had run out.
+Group links, spoken replies and profile editing (2026-12-25), and individual dishes and budget choices (2026-12-26),
+came after these runs. They have automated or browser tests, but no suite was rerun with the model since, because the Gemini credits had run out.
 
 How to read this. Latency is for a whole conversation. The two 2026-12-23 rows are from the day before group
 orders were added: the Gemini key hit its spending cap during the 2026-12-24 rerun, so those suites were not
@@ -193,7 +193,7 @@ restaurant serves paneer biryani).
 | M2 Commerce API (filters, ETA, menus, carts, lifecycle simulator, closed restaurants) | ✅ |
 | M3 MCP server (typed tools, per-user auth, confirmation id enforced) | ✅ |
 | M4 Genie (multi-turn, one clarifying question, preview + wait for yes) | ✅ |
-| M5 Guardrails in code (allergen, diet, ₹2,000, injected text) | ✅ |
+| M5 Guardrails in code (allergen, diet, ₹2,000, injected text) | ✅ plus a choice when over budget (continue, swap or leave out) and rate limits for every user and address |
 | M6 Evals (25+ intents, success / violations / tool calls / latency / cost) | ✅ |
 | G1 Streaming replies with readable tool-call trace | ✅ |
 | G2 Preference memory from past orders | ✅ "order my usual" reorders your most frequent dish (re-checked for safety); `get_order_history` tool |
@@ -201,7 +201,7 @@ restaurant serves paneer biryani).
 | Bonus: Hinglish | ✅ replies in English, Hinglish or Hindi to match the user; the yes-gate understands all three; 12 test tasks |
 | Bonus: voice | ✅ speech in and out. Speak in English, Hinglish or Hindi; the words land in the message box and are never sent on their own, so a misheard "yes" can't order. Shown only in browsers with speech recognition (Chrome, Edge, Safari). Genie reads replies aloud after you use the microphone, or with the speaker button |
 | Bonus: time and weather | ✅ first-screen cards fit the hour, the weather and the user's safe dishes; Genie knows both. Weather: [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only the city centre is sent, and nothing breaks if it is down |
-| Bonus: group orders | ✅ `set_group`: one cart safe for everyone, enforced by the server for every MCP client, with an equal split. **Order with friends** makes a link: friends join on their own phone without an account, give their diet and allergies, and add dishes everyone can eat. Only the user can order |
+| Bonus: group orders | ✅ Shared dishes must be safe for everyone; an individual dish only for the person eating it. Enforced by the server for every MCP client (`set_group`). **Order with friends** makes a link: friends join on their own phone without an account, give their diet and allergies, and add dishes to share or just for themselves. Only the user can order |
 | Deployment | ✅ Genie on Vercel, API + MCP on Render (free, kept awake), Postgres on Neon |
 
 ## AI usage log
