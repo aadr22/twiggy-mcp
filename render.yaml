@@ -19,6 +19,8 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: WEB_PROXY_SECRET   # optional: the same value as on Vercel (README, Environment variables)
+        sync: false
       - key: SIM_SPEED
         value: "10"
       - key: ENFORCE_OPENING_HOURS

@@ -58,14 +58,19 @@ async def joined_members(session: AsyncSession, user: User) -> list[GroupMember]
     return list((await session.scalars(stmt)).all())
 
 
+async def drop(session: AsyncSession, ids: list[int]) -> None:
+    """Take people out of the group, with their individual dishes and their keys."""
+    if not ids:
+        return
+    await session.execute(delete(IndividualItem).where(IndividualItem.member_id.in_(ids)))
+    await session.execute(delete(GroupPick).where(GroupPick.member_id.in_(ids)))
+    await session.execute(delete(GroupGuest).where(GroupGuest.member_id.in_(ids)))
+    await session.execute(delete(GroupMember).where(GroupMember.id.in_(ids)))
+
+
 async def clear(session: AsyncSession, user: User, *, ended: str) -> None:
     """End the group: everyone leaves and a shared link stops working, with the reason friends will see."""
-    ids = [m.id for m in await members(session, user)]
-    if ids:
-        await session.execute(delete(IndividualItem).where(IndividualItem.member_id.in_(ids)))
-        await session.execute(delete(GroupPick).where(GroupPick.member_id.in_(ids)))
-        await session.execute(delete(GroupGuest).where(GroupGuest.member_id.in_(ids)))
-        await session.execute(delete(GroupMember).where(GroupMember.id.in_(ids)))
+    await drop(session, [m.id for m in await members(session, user)])
     await session.execute(update(GroupLink).where(GroupLink.user_id == user.id, GroupLink.ended.is_(None))
                           .values(ended=ended))
 
@@ -88,6 +93,20 @@ async def forget_picks(session: AsyncSession, user: User, dish_id: str | None = 
     mine = select(GroupMember.id).where(GroupMember.user_id == user.id)
     stmt = delete(GroupPick).where(GroupPick.member_id.in_(mine))
     await session.execute(stmt if dish_id is None else stmt.where(GroupPick.dish_id == dish_id))
+
+
+async def trim_picks(session: AsyncSession, user: User, dish_id: str, left: int) -> None:
+    """After a shared dish is lowered, friends can't have added more of it than there are. Latest friends first."""
+    rows = await session.scalars(select(GroupPick).join(GroupMember, GroupMember.id == GroupPick.member_id)
+                                 .where(GroupMember.user_id == user.id, GroupPick.dish_id == dish_id)
+                                 .order_by(GroupPick.member_id))
+    for pick in rows.all():
+        keep = min(pick.quantity, left)
+        left -= keep
+        if keep:
+            pick.quantity = keep
+        else:
+            await session.delete(pick)
 
 
 def conflict(member: GroupMember, dish: Dish) -> tuple[str, str] | None:

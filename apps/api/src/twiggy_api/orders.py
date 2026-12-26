@@ -10,9 +10,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import auth, rules
 from . import cart as cart_svc
 from . import group as group_svc
-from . import rules
 from .catalog import get_restaurant
 from .config import get_settings
 from .db import SessionLocal
@@ -38,6 +38,7 @@ def _aware(dt: datetime) -> datetime:
 
 
 async def preview(session: AsyncSession, user: User) -> PreviewOut:
+    await auth.lock(session, user)
     cart = await cart_svc.view(session, user)
     if not cart.items:
         raise TwiggyError("empty_cart", "Your cart is empty.", status=409)
@@ -51,7 +52,7 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     over_budget = cart.total > user.budget
     conf = await _live_confirmation(session, user, cart)
     if conf is None:
-        conf = OrderConfirmation(user_id=user.id, cart_hash=cart_svc.cart_hash(cart), total=cart.total,
+        conf = OrderConfirmation(user_id=user.id, cart_hash=cart_svc.cart_hash(cart, user), total=cart.total,
                                  requires_high_value_ack=high_value,
                                  expires_at=_now() + timedelta(seconds=s.confirmation_ttl_seconds))
         session.add(conf)
@@ -77,7 +78,7 @@ async def _live_confirmation(session: AsyncSession, user: User, cart: CartOut) -
     return await session.scalar(
         select(OrderConfirmation)
         .where(OrderConfirmation.user_id == user.id, OrderConfirmation.used_at.is_(None),
-               OrderConfirmation.cart_hash == cart_svc.cart_hash(cart),
+               OrderConfirmation.cart_hash == cart_svc.cart_hash(cart, user),
                OrderConfirmation.expires_at > _now() + MIN_REUSE_TIME)
         .order_by(OrderConfirmation.expires_at.desc()).limit(1))
 
@@ -96,11 +97,13 @@ async def _valid_confirmation(session: AsyncSession, user: User, confirmation_id
 
 async def place(session: AsyncSession, user: User, confirmation_id: str, *,
                 confirm_high_value: bool = False, confirm_over_budget: bool = False) -> OrderOut:
+    await auth.lock(session, user)
     conf = await _valid_confirmation(session, user, confirmation_id)
     cart = await cart_svc.view(session, user)
-    if not cart.items or cart_svc.cart_hash(cart) != conf.cart_hash:
-        raise TwiggyError("cart_changed", "The cart changed after the preview. Call preview_order again.",
-                          status=409)
+    if not cart.items or cart_svc.cart_hash(cart, user) != conf.cart_hash:
+        raise TwiggyError("cart_changed", "The cart or the profile changed after the preview. "
+                          "Call preview_order again.", status=409)
+    await cart_svc.check_all(session, user)  # the catalogue may have changed since the preview
     await _require_second_confirmation(session, user, conf, cart, confirm_high_value, confirm_over_budget)
     restaurant = await get_restaurant(session, cart.restaurant_id or "")
     if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,

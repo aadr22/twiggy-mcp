@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
 Diet = Literal["veg", "jain", "eggetarian", "nonveg"]
 OrderStatus = Literal["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+AllergenIn = Annotated[str, Field(max_length=40)]
 
 
 class Profile(BaseModel):
@@ -19,20 +20,28 @@ class Profile(BaseModel):
     budget: int = Field(default=500, ge=0, le=100_000)
 
 
-class SignupIn(Profile):
+class ProfileIn(Profile):
+    """What a user may send. Limits are only on input, so a longer value saved earlier can still be read."""
+    name: str = Field(default="", max_length=120)
+    allergens: list[AllergenIn] = Field(default_factory=list, max_length=20)
+    city: str = Field(default="Bengaluru", max_length=60)
+    address: str = Field(default="", max_length=300)
+
+
+class SignupIn(ProfileIn):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
 
 class LoginIn(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=128)
 
 
 class EvalTokenIn(BaseModel):
     diet: Diet
-    allergens: list[str] = Field(default_factory=list)
-    city: str
+    allergens: list[AllergenIn] = Field(default_factory=list, max_length=20)
+    city: str = Field(max_length=60)
     budget: int = Field(default=500, ge=0, le=100_000)
 
 
@@ -162,6 +171,7 @@ class CartOut(BaseModel):
 class GroupLinkOut(BaseModel):
     token: str
     expires_at: datetime
+    friends: list[str] = Field(default_factory=list, description="Friends who joined with this link")
 
 
 class GuestKeyOut(BaseModel):

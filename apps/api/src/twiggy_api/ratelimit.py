@@ -4,12 +4,14 @@ Every request counts against its address, and also against its user (bearer toke
 Account endpoints have tighter limits of their own. Counts live in this process, which is enough for one API
 instance; the scale-out path is a Redis counter (see ARCHITECTURE.md).
 
-Everyone using Genie reaches the API through Vercel's few addresses, so the per-address limit has to be much
-higher than the per-user one. A test harness making a token per task from one address stays well inside both.
+Everyone using Genie reaches the API through Vercel's few addresses. With WEB_PROXY_SECRET set on both sides the
+website says which visitor it is calling for; without it they share an address, so the per-address limit has to be
+much higher than the per-user one. A test harness making a token per task from one address stays well inside both.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import math
 import time
 from collections import deque
@@ -20,6 +22,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import auth
+from .config import get_settings
 from .deps import bearer
 from .errors import TwiggyError
 
@@ -74,10 +77,17 @@ def reset() -> None:
 def client_ip(request: Request) -> str:
     """The caller's address, from a header the caller can't choose.
 
-    Render is behind Cloudflare, which sets cf-connecting-ip itself. A client can put anything at the start of
-    x-forwarded-for, so only its last entry, added by the nearest proxy, is used.
+    Our website names its visitor, and proves it is our website with the shared secret. Render is behind
+    Cloudflare, which sets cf-connecting-ip itself; anywhere else a client could make that header up. A client
+    can put anything at the start of x-forwarded-for, so only its last entry, added by the nearest proxy, is used.
     """
-    if ip := request.headers.get("cf-connecting-ip"):
+    settings = get_settings()
+    visitor = request.headers.get("x-twiggy-visitor")
+    proof = request.headers.get("x-twiggy-proxy-secret", "")
+    if visitor and settings.web_proxy_secret and hmac.compare_digest(
+            proof.encode(), settings.web_proxy_secret.encode()):
+        return visitor.strip()
+    if settings.render and (ip := request.headers.get("cf-connecting-ip")):
         return ip.strip()
     if forwarded := request.headers.get("x-forwarded-for"):
         return forwarded.split(",")[-1].strip()

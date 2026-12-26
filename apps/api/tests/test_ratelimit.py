@@ -6,6 +6,7 @@ import jwt
 import pytest
 
 from twiggy_api import ratelimit
+from twiggy_api.config import get_settings
 from twiggy_api.ratelimit import MAX_KEYS, SlidingWindow
 
 
@@ -39,16 +40,22 @@ def test_a_flood_of_new_keys_cannot_fill_the_memory():
     assert len(w.hits) <= MAX_KEYS
 
 
-async def test_login_is_rate_limited(client):
+@pytest.fixture
+def on_render(monkeypatch):
+    """Cloudflare's address header counts only there."""
+    monkeypatch.setattr(get_settings(), "render", True)
+
+
+async def test_login_is_rate_limited(client, on_render):
     codes = [(await client.post("/api/auth/login", json={"email": f"x{i}@y.dev", "password": "wrongpass1"},
                                 headers={"cf-connecting-ip": "10.9.9.9"})).status_code for i in range(22)]
     assert codes[0] == 401 and codes[-1] == 429
 
 
-async def test_guessing_one_password_from_many_addresses_is_limited(client):
+async def test_guessing_one_password_from_many_addresses_is_limited(client, on_render):
     codes = [(await client.post("/api/auth/login", json={"email": "x@y.dev", "password": "wrongpass1"},
-                                headers={"cf-connecting-ip": f"10.0.0.{i}"})).status_code for i in range(11)]
-    assert codes[9] == 401 and codes[10] == 429
+                                headers={"cf-connecting-ip": f"10.0.0.{i}"})).status_code for i in range(61)]
+    assert codes[59] == 401 and codes[60] == 429
 
 
 async def test_a_made_up_address_does_not_get_around_the_limit(client):

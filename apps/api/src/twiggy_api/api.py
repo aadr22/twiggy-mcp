@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from . import auth, cart, catalog, orders
 from .deps import CURRENT_USER, DB
 from .errors import TwiggyError
-from .events import order_events, order_reader
+from .events import order_events, order_reader, sse
 from .models import User
-from .ratelimit import SlidingWindow, limit, rate_limited
+from .ratelimit import SlidingWindow, client_ip, limit, rate_limited
 from .schemas import (
     CartOut,
     EvalTokenIn,
@@ -23,14 +23,18 @@ from .schemas import (
     OrderOut,
     PreviewOut,
     Profile,
+    ProfileIn,
     SearchOut,
     SignupIn,
     TokenOut,
 )
 
 router = APIRouter(prefix="/api")
-LOGIN_PER_ACCOUNT = SlidingWindow(10)  # guessing one password from many addresses
+LOGIN_PER_ACCOUNT = SlidingWindow(60)  # guessing one password from many addresses
+LOGIN_FROM_ADDRESS = SlidingWindow(10)  # lower, and per address, so a stranger can't lock the owner out
+CHAT_PER_USER = SlidingWindow(12)  # each Genie turn is several paid AI calls
 MAX_STREAMS_PER_USER = 5
+MAX_STREAMS = 200
 _streams: Counter[str] = Counter()
 
 
@@ -49,14 +53,22 @@ async def signup(body: SignupIn, session: AsyncSession = DB) -> TokenOut:
 
 
 @router.post("/auth/login", response_model=TokenOut, tags=["auth"], dependencies=[Depends(limit("login", 20))])
-async def login(body: LoginIn, session: AsyncSession = DB) -> TokenOut:
+async def login(body: LoginIn, request: Request, session: AsyncSession = DB) -> TokenOut:
+    LOGIN_FROM_ADDRESS.check(f"{body.email.lower()} {client_ip(request)}")
     LOGIN_PER_ACCOUNT.check(body.email.lower())
     from sqlalchemy import func, select
 
     user = await session.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
-    if user is None or not auth.verify_password(body.password, user.password_hash):
+    if not await auth.verify_password(body.password, user.password_hash if user else None) or user is None:
         raise TwiggyError("invalid_credentials", "Wrong email or password.", status=401)
     return TokenOut(token=auth.issue_token(user.id))
+
+
+@router.post("/chat/turn", status_code=204, response_model=None, tags=["profile"],
+             dependencies=[Depends(limit("chat", 60))])
+async def chat_turn(user: User = CURRENT_USER) -> None:
+    """The website asks before every Genie reply, so nobody can run up the AI bill."""
+    CHAT_PER_USER.check(user.id)
 
 
 class MeOut(Profile):
@@ -71,7 +83,7 @@ async def me(user: User = CURRENT_USER) -> MeOut:
 
 
 @router.put("/me", response_model=MeOut, tags=["profile"])
-async def update_me(body: Profile, user: User = CURRENT_USER,
+async def update_me(body: ProfileIn, user: User = CURRENT_USER,
                     session: AsyncSession = DB) -> MeOut:
     merged = await session.merge(user)
     await auth.apply_profile(session, merged, body)
@@ -168,7 +180,15 @@ async def track(order_id: str, user: User = CURRENT_USER,
     return await orders.track(session, user, order_id)
 
 
+def _too_many_streams(user_id: str) -> bool:
+    """Each open stream reads the order every two seconds."""
+    return _streams[user_id] >= MAX_STREAMS_PER_USER or _streams.total() >= MAX_STREAMS
+
+
 async def _counted(user_id: str, events: AsyncIterator[str]) -> AsyncIterator[str]:
+    if _too_many_streams(user_id):  # again, now with no wait before counting: several may have opened together
+        yield sse("error", rate_limited(60).to_dict())
+        return
     _streams[user_id] += 1
     try:
         async for event in events:
@@ -184,7 +204,7 @@ async def order_stream(order_id: str, user: User = CURRENT_USER,
                        session: AsyncSession = DB) -> StreamingResponse:
     """Live tracking over Server-Sent Events: one `order` event per status change."""
     await orders.track(session, user, order_id)  # 404 before the stream opens
-    if _streams[user.id] >= MAX_STREAMS_PER_USER:  # each open stream reads the order every two seconds
+    if _too_many_streams(user.id):
         raise rate_limited(60)
     return StreamingResponse(_counted(user.id, order_events(order_reader(user, order_id))),
                              media_type="text/event-stream",

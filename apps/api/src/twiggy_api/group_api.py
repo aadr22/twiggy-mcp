@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Header
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import group_link
@@ -28,6 +28,15 @@ async def create_link(user: User = CURRENT_USER, session: AsyncSession = DB) -> 
 @router.post("/group-link/end", response_model=None, status_code=204)
 async def end_link(user: User = CURRENT_USER, session: AsyncSession = DB) -> None:
     await group_link.end(session, user)
+
+
+class FriendIn(BaseModel):
+    name: str = Field(max_length=40)
+
+
+@router.post("/group-link/remove", response_model=GroupLinkOut | None)
+async def remove_friend(body: FriendIn, user: User = CURRENT_USER, session: AsyncSession = DB) -> GroupLinkOut | None:
+    return await group_link.remove_friend(session, user, body.name)
 
 
 @router.get("/join/{token}", response_model=GuestView)

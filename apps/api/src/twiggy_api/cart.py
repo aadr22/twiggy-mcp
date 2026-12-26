@@ -13,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from . import budget, rules
+from . import auth, budget, rules
 from . import group as group_svc
 from .catalog import get_restaurant
 from .config import get_settings
@@ -110,7 +110,7 @@ async def view(session: AsyncSession, user: User) -> CartOut:
                    shares=[Share(name=names.get(m, ME), amount=n) for m, n in owed.items()] if group else [],
                    conflicts=[msg for _, dish in shared for _, msg in group_svc.conflicts(group, dish)],
                    keep_separate=_keep_separate(user, group, individual),
-                   budget_warning=await _budget_warning(session, user, group, pairs, total))
+                   budget_warning=await _budget_warning(session, user, group, shared, individual, total))
 
 
 def _keep_separate(user: User, group: list[GroupMember],
@@ -130,18 +130,20 @@ def _keep_separate(user: User, group: list[GroupMember],
 
 
 async def _budget_warning(session: AsyncSession, user: User, group: list[GroupMember],
-                          pairs: list[tuple[CartLine, Dish]], total: int) -> BudgetWarning | None:
+                          shared: list[tuple[CartLine, Dish]], individual: list[tuple[CartLine, Dish, int | None]],
+                          total: int) -> BudgetWarning | None:
     if total <= user.budget:
         return None
+    pairs = shared + [(line, dish) for line, dish, _ in individual]
     menu = list(await session.scalars(select(Dish).where(Dish.restaurant_id == pairs[0][1].restaurant_id)))
-    eaters = {m.name: m for m in group}
+    members = {m.id: m for m in group}
+    eaters = {id(line): members.get(eater) for line, _, eater in individual}  # by line: names can repeat
 
     def allowed(line: CartLine, dish: Dish) -> bool:
-        if line.for_person is None:
+        if id(line) not in eaters:
             return safe_for_all(user, dish, group)
-        if line.for_person == ME:
-            return safe_for_all(user, dish, [])
-        return group_svc.conflict(eaters[line.for_person], dish) is None
+        eater = eaters[id(line)]
+        return safe_for_all(user, dish, []) if eater is None else group_svc.conflict(eater, dish) is None
 
     return budget.warning(pairs, menu, total, user.budget, allowed)
 
@@ -165,6 +167,7 @@ async def add(session: AsyncSession, user: User, dish_id: str, quantity: int = 1
     """
     if not 1 <= quantity <= MAX_QUANTITY_PER_LINE:
         raise TwiggyError("invalid_quantity", f"Quantity must be 1 to {MAX_QUANTITY_PER_LINE}.", status=422)
+    await auth.lock(session, user)
     dish = await _dish(session, dish_id)
     group = await group_svc.members(session, user)
     individual = friend is not None or (just_for_me and bool(group))
@@ -220,9 +223,12 @@ async def set_quantity(session: AsyncSession, user: User, dish_id: str, quantity
                        person: str | None = None) -> CartOut:
     if not 0 <= quantity <= MAX_QUANTITY_PER_LINE:
         raise TwiggyError("invalid_quantity", f"Quantity must be 0 to {MAX_QUANTITY_PER_LINE}.", status=422)
+    await auth.lock(session, user)
     item = await _find(session, user, dish_id, person)
     if quantity:
         item.quantity = quantity
+        if isinstance(item, CartItem):
+            await group_svc.trim_picks(session, user, item.dish_id, quantity)
     else:
         await session.delete(item)
         if isinstance(item, CartItem):
@@ -233,6 +239,7 @@ async def set_quantity(session: AsyncSession, user: User, dish_id: str, quantity
 
 async def swap(session: AsyncSession, user: User, dish_id: str, new_dish_id: str, person: str | None = None) -> CartOut:
     """Replace a dish with another in the same quantity, for the same people and under the same checks."""
+    await auth.lock(session, user)
     item = await _find(session, user, dish_id, person)
     quantity = item.quantity
     individual = isinstance(item, IndividualItem)
@@ -255,6 +262,7 @@ async def fold_individual(session: AsyncSession, user: User) -> None:
 
 
 async def set_group(session: AsyncSession, user: User, people: list[GroupPerson]) -> CartOut:
+    await auth.lock(session, user)
     await group_svc.replace(session, user, people)
     if not await group_svc.members(session, user):
         await fold_individual(session, user)
@@ -268,9 +276,11 @@ async def clear(session: AsyncSession, user: User) -> None:
     await session.flush()
 
 
-def cart_hash(cart: CartOut) -> str:
+def cart_hash(cart: CartOut, user: User) -> str:
+    """What the user said yes to: the dishes, who eats them, where they go and the rules they were checked by."""
     lines: list[object] = [(line.dish_id, line.quantity, line.unit_price, *filter(None, [line.for_person]))
                            for line in cart.items]
+    lines.append([user.address, user.diet, user.allergens])
     if cart.group:  # changing who is eating after the preview needs a new preview
         lines.append([p.model_dump() for p in cart.group])
     payload = json.dumps(lines)

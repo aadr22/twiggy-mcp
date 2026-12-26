@@ -15,9 +15,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from . import auth, rules
 from . import cart as cart_svc
 from . import group as group_svc
-from . import rules
 from .config import get_settings
 from .errors import TwiggyError
 from .models import (
@@ -63,11 +63,15 @@ async def active(session: AsyncSession, user: User) -> GroupLinkOut | None:
     link = await session.scalar(select(GroupLink).where(
         GroupLink.user_id == user.id, GroupLink.ended.is_(None), GroupLink.expires_at > datetime.now(UTC))
         .order_by(GroupLink.expires_at.desc()).limit(1))
-    return GroupLinkOut(token=link.token, expires_at=_aware(link.expires_at)) if link else None
+    if link is None:
+        return None
+    return GroupLinkOut(token=link.token, expires_at=_aware(link.expires_at),
+                        friends=[m.name for m in await group_svc.joined_members(session, user)])
 
 
 async def create(session: AsyncSession, user: User) -> GroupLinkOut:
     """The user's open link, or a new one."""
+    await auth.lock(session, user)
     if existing := await active(session, user):
         return existing
     link = GroupLink(token=secrets.token_urlsafe(16), user_id=user.id, expires_at=datetime.now(UTC) + LINK_TTL)
@@ -78,21 +82,51 @@ async def create(session: AsyncSession, user: User) -> GroupLinkOut:
 
 async def end(session: AsyncSession, user: User) -> None:
     """Stop the group order: friends leave and the dishes they added go with them."""
-    joined = [m.id for m in await group_svc.joined_members(session, user)]
-    if joined:
-        for pick in list(await session.scalars(select(GroupPick).where(GroupPick.member_id.in_(joined)))):
-            await _take_out(session, user, pick.dish_id, pick.quantity)
+    await auth.lock(session, user)
+    await _send_off(session, user, await group_svc.joined_members(session, user))
     await group_svc.clear(session, user, ended="closed")
     await cart_svc.fold_individual(session, user)
 
 
-async def _link(session: AsyncSession, token: str, *, change: bool = False) -> tuple[GroupLink, User]:
-    """The link and its owner. `change` requires it to be open and locks it, so friends act one at a time."""
-    link = await session.get(GroupLink, token, with_for_update=change or None)
+async def remove_friend(session: AsyncSession, user: User, name: str) -> GroupLinkOut | None:
+    """The user takes one friend out: their key stops working and their dishes go."""
+    await auth.lock(session, user)
+    wanted = name.strip().casefold()
+    leaving = [m for m in await group_svc.joined_members(session, user) if m.name.casefold() == wanted]
+    if not leaving:
+        raise TwiggyError("not_in_group", f"No friend called {name} joined by link.", status=404)
+    await _send_off(session, user, leaving)
+    if not await group_svc.members(session, user):
+        await cart_svc.fold_individual(session, user)
+    return await active(session, user)
+
+
+async def _send_off(session: AsyncSession, user: User, leaving: list[GroupMember]) -> None:
+    """Friends leave, and the dishes they added go with them."""
+    ids = [m.id for m in leaving]
+    picked = [(p.dish_id, p.quantity) for p in
+              await session.scalars(select(GroupPick).where(GroupPick.member_id.in_(ids)))]
+    await group_svc.drop(session, ids)
+    for dish_id, quantity in picked:
+        await _take_out(session, user, dish_id, quantity)
+
+
+async def _link(session: AsyncSession, token: str) -> tuple[GroupLink, User]:
+    """The link and its owner."""
+    link = await session.get(GroupLink, token)
     host = await session.get(User, link.user_id) if link else None
     if link is None or host is None:
         raise TwiggyError("link_not_found", "This group link doesn't exist.", status=404)
-    if change and _status(link) != "open":
+    return link, host
+
+
+async def _open(session: AsyncSession, token: str, *, change: bool = True) -> tuple[GroupLink, User]:
+    """The same for a link that still works. `change` makes friends and the user act one at a time."""
+    link, host = await _link(session, token)
+    if change:
+        await auth.lock(session, host)
+        await session.refresh(link)  # the order may have been placed while we waited
+    if _status(link) != "open":
         raise TwiggyError("link_ended", "This group order has ended.", status=409)
     return link, host
 
@@ -104,8 +138,9 @@ async def _guest(session: AsyncSession, link: GroupLink, key: str | None) -> Gro
                                 .where(GroupGuest.key == key, GroupGuest.link_token == link.token))
 
 
-async def _joined(session: AsyncSession, token: str, key: str | None) -> tuple[User, GroupMember]:
-    link, host = await _link(session, token, change=True)
+async def _joined(session: AsyncSession, token: str, key: str | None, *,
+                  change: bool = True) -> tuple[User, GroupMember]:
+    link, host = await _open(session, token, change=change)
     member = await _guest(session, link, key)
     if member is None:
         raise TwiggyError("not_joined", "Join the group order first.", status=401)
@@ -114,7 +149,7 @@ async def _joined(session: AsyncSession, token: str, key: str | None) -> tuple[U
 
 async def join(session: AsyncSession, token: str, person: GroupPerson) -> str:
     """Add a friend to the group and return the key they act with."""
-    link, host = await _link(session, token, change=True)
+    link, host = await _open(session, token)
     name = " ".join(person.name.split())
     if not _is_name(name):
         raise TwiggyError("invalid_name", f"Use just your name: letters only, up to {MAX_NAME_WORDS} words and "
@@ -122,6 +157,8 @@ async def join(session: AsyncSession, token: str, person: GroupPerson) -> str:
     allergens = group_svc.known_allergens(person)
     if len(await group_svc.members(session, host)) >= group_svc.MAX_GROUP:
         raise TwiggyError("group_too_large", "This group is full.", status=409)
+    if name.casefold() in {m.name.casefold() for m in await group_svc.joined_members(session, host)}:
+        raise TwiggyError("name_taken", f"Someone called {name} already joined. Add an initial.", status=409)
     member = GroupMember(user_id=host.id, name=name, diet=person.diet, allergens=allergens)
     session.add(member)
     await session.flush()
@@ -154,7 +191,7 @@ async def view(session: AsyncSession, token: str, key: str | None) -> GuestView:
 
 async def dishes(session: AsyncSession, token: str, key: str | None, query: str | None) -> list[GuestDish]:
     """Dishes safe for this friend: from the cart's restaurant, or from any while the cart is empty."""
-    host, member = await _joined(session, token, key)
+    host, member = await _joined(session, token, key, change=False)
     cart = await cart_svc.view(session, host)
     stmt = (select(Dish).join(Restaurant).options(selectinload(Dish.restaurant))
             .where(func.lower(Restaurant.city) == host.city.lower()).order_by(Dish.rating.desc(), Dish.price, Dish.id))
