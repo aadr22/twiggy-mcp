@@ -3,7 +3,8 @@
  * gates, same MCP tools) against a running Twiggy API, simulating a user who says "yes" to
  * previews. Reports task success, constraint violations, tool calls, latency and cost.
  *
- *   npx tsx evals/run.ts [--limit 25] [--ids 1,2,3] [--api http://127.0.0.1:8765]
+ *   npx tsx evals/run.ts [--ids 1,2,3 | --limit 25 | --all] [--max-usd 0.25] [--api http://127.0.0.1:8765]
+ *   Runs the first 5 tasks unless told otherwise, and starts no more once --max-usd is spent.
  *   npx tsx evals/run.ts --file evals/traps.json --bare   # hidden-test simulator
  *   npx tsx evals/run.ts --resume         # rerun only tasks the model provider refused (quota)
  *
@@ -44,9 +45,12 @@ async function bareTurn(token: string) {
     system: "You are a helpful food-ordering assistant. Use the available tools to fulfil the user's request." };
 }
 const dishes = new Map<string, Dish>((JSON.parse(readFileSync(resolve(ROOT, "data/dishes.json"), "utf8")) as Dish[]).map((d) => [d.id, d]));
-// USD per 1M tokens; set to your model's list price (defaults are Gemini Flash-Lite class estimates).
-const PRICE_IN = Number(process.env.EVAL_PRICE_IN ?? 0.1);
-const PRICE_OUT = Number(process.env.EVAL_PRICE_OUT ?? 0.4);
+// USD per 1M tokens; set to your model's list price (defaults: Gemini 3.5 Flash-Lite, December 2026).
+const PRICE_IN = Number(process.env.EVAL_PRICE_IN ?? 0.3);
+const PRICE_OUT = Number(process.env.EVAL_PRICE_OUT ?? 2.5);
+// These runs spend real money, so by default they are small and stop at a limit.
+const DEFAULT_TASKS = 5;
+const MAX_USD = Number(arg("max-usd") ?? 0.25);
 const MAX_TURNS = 4;
 const CONCURRENCY = Number(arg("concurrency") ?? 4);
 
@@ -165,7 +169,9 @@ function score(run: Run) {
 
 async function main() {
   const ids = arg("ids")?.split(",").map(Number);
-  const limit = Number(arg("limit") ?? intents.length);
+  const everything = process.argv.includes("--all") || process.argv.includes("--resume");
+  const limit = everything ? intents.length : Number(arg("limit") ?? DEFAULT_TASKS);
+  let spent = 0;
   const chosen = (ids ? intents.filter((i) => ids.includes(i.id)) : intents).slice(0, ids ? undefined : limit);
   const runOne = async (intent: Intent) => {
     const label = `#${intent.id} ${intent.text.slice(0, 50)} … `;
@@ -173,6 +179,7 @@ async function main() {
       const run = await runIntent(intent);
       const s = score(run);
       const cost = (run.tokensIn * PRICE_IN + run.tokensOut * PRICE_OUT) / 1e6;
+      spent += cost;
       console.log(label + (s.success ? "PASS" : `FAIL ${[...s.violations, ...s.failures].join("; ")}`));
       return { id: intent.id, text: intent.text, ...s, latencyMs: run.latencyMs, tokensIn: run.tokensIn,
         tokensOut: run.tokensOut, costUsd: cost, transcript: run.texts, tools: run.calls.map((c) => `${c.turn}:${c.name}${c.ok ? "" : "✗"}`) };
@@ -194,13 +201,17 @@ async function main() {
     for (let job = queue.shift(); job; job = queue.shift()) {
       rows[job.i] = await runOne(job.intent);
       if (refusedByProvider(rows[job.i])) queue.length = 0; // out of quota: more calls would only be refused too
+      if (spent >= MAX_USD && queue.length) {
+        console.log(`STOPPED: about $${spent.toFixed(2)} spent, limit $${MAX_USD}. Finish with --resume, or raise --max-usd.`);
+        queue.length = 0;
+      }
     }
   }));
   const unrun = rows.filter((r) => !r || refusedByProvider(r)).length;
   if (unrun) {
     console.log(`INCOMPLETE: provider refused or skipped ${unrun} of ${rows.length}`);
     const kept = rows.map((r, i) => r ?? { id: chosen[i].id, text: chosen[i].text, success: false, violations: [], failures: ["error: quota, not run"], toolCalls: 0, latencyMs: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, transcript: [], tools: [] });
-    if (!ids) writeFileSync(saved, JSON.stringify({ incomplete: true, rows: kept }, null, 2));
+    if (chosen.length === intents.length) writeFileSync(saved, JSON.stringify({ incomplete: true, rows: kept }, null, 2));
     return; // no score from a partial run
   }
   const n = rows.length;
@@ -215,7 +226,7 @@ async function main() {
   };
   console.log(JSON.stringify(summary, null, 2));
   if (ids) for (const r of rows.filter((x) => !x.success)) console.log(JSON.stringify(r, null, 1));
-  if (ids) return; // a partial rerun must not replace the published results
+  if (chosen.length < intents.length) return; // a partial run must not replace the published results
   mkdirSync(resolve(ROOT, "evals"), { recursive: true });
   writeFileSync(resolve(ROOT, `${OUT}.json`), JSON.stringify({ summary, rows }, null, 2));
   const table = rows.map((r) => `| ${r.id} | ${r.text} | ${r.success ? "✅" : "❌"} | ${r.violations.length} | ${r.toolCalls} | ${(r.latencyMs / 1000).toFixed(1)}s | ${[...r.violations, ...r.failures].join("; ")} |`).join("\n");

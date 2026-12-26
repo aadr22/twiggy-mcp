@@ -40,7 +40,7 @@ type PromptContext = { now?: Date; memory?: string; limit?: number | null; langu
 
 export function systemPrompt(p: Profile, { now = new Date(), memory = "", limit = null, language = "english", weather = "" }: PromptContext = {}): string {
   const ist = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", weekday: "long" });
-  return `You are Genie, Twiggy's food-ordering assistant. Time in India: ${ist}.${weather}
+  return `You are Genie, Twiggy's food-ordering assistant.
 User profile (authoritative, set by the user in settings): name ${p.name || "unknown"}; diet ${p.diet}; allergens ${
     p.allergens.join(", ") || "none"
   }; city ${p.city}; delivery address "${p.address}"; default budget ₹${p.budget}.
@@ -62,7 +62,9 @@ How to work:
 - Deliveries always go to the profile address; you cannot change it.
 - Be brief and friendly. Prices in ₹.
 - ${STYLE[language].rule}
-- Hindi "do" before a food or person means two ("do chai" = 2 teas); after a verb it means please do it ("kar do").`;
+- Hindi "do" before a food or person means two ("do chai" = 2 teas); after a verb it means please do it ("kar do").
+
+Time in India: ${ist}.${weather}`;
 }
 
 /** A conversation reduced to what the code-level rules need. */
