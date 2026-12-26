@@ -40,11 +40,11 @@ describe("systemPrompt", () => {
 import { secondYesGiven } from "../agent";
 
 describe("secondYesGiven", () => {
-  const preview = { role: "assistant" as const, text: "₹2400, shall I?", secondYesPreview: true };
+  const preview = { role: "assistant" as const, text: "₹2400, shall I?", secondYesPreview: true, cartEvent: "previewed" as const, confirmationId: "one" };
   it("needs two yeses after a high-value preview", () => {
     expect(secondYesGiven([preview, { role: "user", text: "yes" }])).toBe(false);
     expect(secondYesGiven([preview, { role: "user", text: "yes" },
-      { role: "assistant", text: "That is ₹2400, confirm again?" }, { role: "user", text: "yes confirm" }])).toBe(true);
+      { role: "assistant", text: "That is ₹2400, confirm again?", cartEvent: "previewed" }, { role: "user", text: "yes confirm" }])).toBe(true);
   });
   it("is false with no high-value preview", () => {
     expect(secondYesGiven([{ role: "user", text: "yes" }, { role: "user", text: "yes" }])).toBe(false);
@@ -58,15 +58,16 @@ describe("eval-driven fixes", () => {
     expect(hidden).not.toContain("place_order");
   });
   it("re-previewing does not reset the high-value yes count (eval #5 looped)", () => {
-    const hv = { role: "assistant" as const, text: "₹2860?", secondYesPreview: true };
+    const hv = { role: "assistant" as const, text: "₹2860?", secondYesPreview: true, cartEvent: "previewed" as const, confirmationId: "one" };
     expect(secondYesGiven([hv, { role: "user", text: "yes" }, hv, { role: "user", text: "yes" }])).toBe(true);
   });
 });
 
 describe("previewWaiting", () => {
   const turn = (...calls: [string, boolean][]) => ({ role: "assistant" as const, text: "", cartEvent: cartEvent(calls.map(([name, ok]) => ({ name, ok }))) });
-  it("stays true through small talk and refused orders", () => {
-    expect(previewWaiting([turn(["add_to_cart", true], ["preview_order", true]), turn()])).toBe(true);
+  it("lasts through a refused order, but not past Genie's next reply", () => {
+    expect(previewWaiting([turn(["add_to_cart", true], ["preview_order", true])])).toBe(true);
+    expect(previewWaiting([turn(["preview_order", true]), turn()])).toBe(false);
     expect(previewWaiting([turn(["preview_order", true]), turn(["place_order", false])])).toBe(true);
   });
   it("ends when the cart changes or the order is placed", () => {

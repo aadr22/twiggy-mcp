@@ -5,7 +5,7 @@ import { cartSections, personLabel } from "@/lib/cartSections";
 import { rupees } from "@/lib/rupees";
 import BudgetChoices from "./BudgetChoices";
 import FoodMark from "./FoodMark";
-import GroupBox from "./GroupBox";
+import GroupBox, { type GroupLink } from "./GroupBox";
 
 export type CartLine = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; spice_level: number; veg_type: string; added_by?: string[]; for_person?: string | null };
 export type Cart = { restaurant_id: string | null; restaurant_name: string | null; items: CartLine[]; total: number; eta_minutes: number | null; budget: number; over_budget: boolean;
@@ -101,7 +101,7 @@ function OrderCard({ order }: { order: Order }) {
 }
 
 type Props = { cart: Cart | null; orders: Order[]; busy: boolean; open: boolean; onClose: () => void; onSay: (t: string) => void;
-  link: string | null; onLink: (token: string | null) => void; onChanged: () => Promise<void> };
+  link: GroupLink | null; onLink: (link: GroupLink | null) => void; onChanged: () => Promise<void> };
 
 /** Side panel on desktop; opened from the header as a full-screen view on phones. */
 export default function CartPanel({ cart, orders, busy, open, onClose, onSay, link, onLink, onChanged }: Props) {

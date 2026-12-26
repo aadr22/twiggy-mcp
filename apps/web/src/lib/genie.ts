@@ -14,15 +14,15 @@ export const MODEL_ID = process.env.GENIE_MODEL ?? "gemini-flash-lite-latest";
 
 /** Everything one Genie turn needs: model, system prompt and the gated MCP tool set. Shared by the
  * chat route and the eval runner so evals exercise exactly what users get. */
-export async function genieTurn(apiUrl: string, token: string, profile: Profile, turns: TurnSummary[]) {
+export async function genieTurn(apiUrl: string, token: string, profile: Profile, turns: TurnSummary[], visitor: Record<string, string> = {}) {
   const userTexts = turns.filter((t) => t.role === "user").map((t) => t.text);
   const lastUserText = userTexts.at(-1) ?? "";
   const waiting = previewWaiting(turns);
   const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
   const mcp = await createMCPClient({
-    transport: { type: "http", url: `${apiUrl}/mcp`, headers: { Authorization: `Bearer ${token}` } },
+    transport: { type: "http", url: `${apiUrl}/mcp`, headers: { ...visitor, Authorization: `Bearer ${token}` } },
   });
-  const [tools, past, weather] = await Promise.all([mcp.tools(), pastOrders(apiUrl, token), currentWeather(profile.city)]);
+  const [tools, past, weather] = await Promise.all([mcp.tools(), pastOrders(apiUrl, token, visitor), currentWeather(profile.city)]);
   for (const name of gatedTools(lastUserText, waiting)) delete tools[name];
   const place = tools.place_order;
   if (place?.execute) {
@@ -53,9 +53,9 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
   };
 }
 
-async function pastOrders(apiUrl: string, token: string): Promise<PastOrder[]> {
+async function pastOrders(apiUrl: string, token: string, visitor: Record<string, string>): Promise<PastOrder[]> {
   try {
-    const res = await fetch(`${apiUrl}/api/orders`, { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+    const res = await fetch(`${apiUrl}/api/orders`, { headers: { ...visitor, authorization: `Bearer ${token}` }, cache: "no-store" });
     return res.ok ? ((await res.json()) as PastOrder[]) : [];
   } catch {
     return []; // memory is a nicety; never block a turn on it

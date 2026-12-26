@@ -5,12 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, LogOut, ShoppingBag, Volume2, VolumeX } from "lucide-react";
 import Markdown from "react-markdown";
 import type { Profile } from "@/lib/backend";
+import { MAX_USER_TEXT } from "@/lib/chatInput";
 import type { Suggestion } from "@/lib/suggestions";
 import { awaitingYes } from "@/lib/toolParts";
 import { useSpeech } from "@/lib/useSpeech";
 import type { Weather } from "@/lib/weather";
 import Brand from "./Brand";
 import CartPanel, { type Cart, type Order } from "./CartPanel";
+import type { GroupLink } from "./GroupBox";
 import ProfileDialog from "./ProfileDialog";
 import ToolTrace from "./ToolTrace";
 import VoiceButton from "./VoiceButton";
@@ -29,7 +31,7 @@ export default function Genie({ profile, suggestions, weather }: Props) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [voiceProblem, setVoiceProblem] = useState("");
-  const [link, setLink] = useState<string | null>(null);
+  const [link, setLink] = useState<GroupLink | null>(null);
   const speech = useSpeech();
   const box = useRef<HTMLInputElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -38,7 +40,7 @@ export default function Genie({ profile, suggestions, weather }: Props) {
     const [c, o, l] = await Promise.all(["cart", "orders", "group-link"].map((path) => fetch(`/api/proxy/${path}`)));
     if (c.ok) setCart(await c.json());
     if (o.ok) setOrders(await o.json());
-    if (l.ok) setLink(((await l.json()) as { token: string } | null)?.token ?? null);
+    if (l.ok) setLink((await l.json()) as GroupLink | null);
   }, []);
 
   // Refresh the live cart whenever a tool finishes, and when a reply completes.
@@ -46,12 +48,13 @@ export default function Genie({ profile, suggestions, weather }: Props) {
   // Syncing with an external system (the API) after chat events; setState happens after the fetch resolves.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void refresh(); }, [toolResults, status, refresh]);
+  const linkOpen = link !== null;
   // While a group link is open, friends change the cart from their own phones.
   useEffect(() => {
-    if (!link) return;
+    if (!linkOpen) return;
     const timer = setInterval(() => { if (!document.hidden) void refresh().catch(() => null); }, FRIENDS_REFRESH_MS);
     return () => clearInterval(timer);
-  }, [link, refresh]);
+  }, [linkOpen, refresh]);
   // Live order tracking over Server-Sent Events: the API pushes each status change.
   const activeOrderId = orders.find((o) => !TERMINAL.includes(o.status))?.order_id;
   useEffect(() => {
@@ -155,7 +158,7 @@ export default function Genie({ profile, suggestions, weather }: Props) {
                   <div key={m.id} className="space-y-1.5">
                     <p className="text-sm font-semibold text-brand-text">Genie (AI assistant)</p>
                     {m.parts.map((p, i) =>
-                      p.type === "text" ? <div key={i} className="chat-text py-1"><Markdown>{p.text}</Markdown></div>
+                      p.type === "text" ? <div key={i} className="chat-text py-1"><Markdown disallowedElements={["img", "a"]} unwrapDisallowed>{p.text}</Markdown></div>
                       : p.type === "dynamic-tool" ? <ToolTrace key={i} part={p} />
                       : null,
                     )}
@@ -169,14 +172,14 @@ export default function Genie({ profile, suggestions, weather }: Props) {
                 </div>
               )}
               {status === "submitted" && <p role="status" className="text-muted">Genie is thinking…</p>}
-              {error && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-danger">Genie couldn&apos;t reply: {error.message} Try again in a minute.</p>}
+              {error && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-danger">Genie couldn&apos;t reply: {error.message}</p>}
               <div ref={bottom} />
             </div>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="shrink-0 border-t border-line px-4 py-3 lg:px-6">
             {voiceProblem && <p role="alert" className="mx-auto mb-2 max-w-3xl text-sm text-danger">{voiceProblem}</p>}
             <div className="mx-auto flex max-w-3xl gap-2">
-              <input ref={box} value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message Genie" placeholder="Paneer, not too spicy, under ₹250"
+              <input ref={box} value={input} onChange={(e) => setInput(e.target.value)} maxLength={MAX_USER_TEXT} aria-label="Message Genie" placeholder="Paneer, not too spicy, under ₹250"
                 className="min-h-12 min-w-0 flex-1 rounded-lg border border-muted bg-raised px-4 placeholder:text-muted" />
               <VoiceButton disabled={busy} onStart={speech.listenFirst} onText={setInput} onDone={() => box.current?.focus()} onProblem={setVoiceProblem} />
               <button disabled={busy || !input.trim()} aria-label="Send message"
@@ -187,7 +190,7 @@ export default function Genie({ profile, suggestions, weather }: Props) {
           </form>
         </main>
         <CartPanel cart={cart} orders={orders} busy={busy} open={cartOpen} onClose={() => setCartOpen(false)} onSay={send}
-          link={link} onLink={(token) => { setLink(token); void refresh(); }} onChanged={refresh} />
+          link={link} onLink={(next) => { setLink(next); void refresh(); }} onChanged={refresh} />
       </div>
     </div>
   );

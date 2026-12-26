@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { backend } from "@/lib/backend";
+import { forbidden, sameOrigin } from "@/lib/sameOrigin";
 
 const COOKIE = "twiggy_guest";
 const LINK_HOURS = 3;
@@ -10,6 +11,7 @@ type Ctx = { params: Promise<{ token: string; path?: string[] }> };
  * so it is separate from a Twiggy login in the same browser and from other group orders.
  */
 async function forward(req: Request, ctx: Ctx) {
+  if (req.method !== "GET" && !sameOrigin(req)) return forbidden();
   const { token, path = [] } = await ctx.params;
   const jar = await cookies();
   const key = jar.get(COOKIE)?.value;

@@ -32,8 +32,9 @@ export function cartEvent(calls: { name: string; ok: boolean }[]): TurnSummary["
 /** The confirmation id of the last preview the user has seen. */
 export const shownConfirmation = (turns: TurnSummary[]): string | undefined => turns.findLast((t) => t.confirmationId)?.confirmationId;
 
+/** Only Genie's latest reply counts: after another question, a yes answers that question, not an older preview. */
 export const previewWaiting = (turns: TurnSummary[]): boolean =>
-  turns.findLast((t) => t.cartEvent)?.cartEvent === "previewed";
+  turns.findLast((t) => t.role === "assistant")?.cartEvent === "previewed";
 
 type PromptContext = { now?: Date; memory?: string; limit?: number | null; language?: Language; weather?: string };
 
@@ -72,11 +73,13 @@ export type TurnSummary = { role: "user" | "assistant"; text: string; secondYesP
  * one for the order, one re-confirming the amount. Enforced in code before place_order runs.
  */
 export function secondYesGiven(turns: TurnSummary[]): boolean {
-  // Count from the first such preview: re-previewing the same cart must not reset the count.
-  const firstPreview = turns.findIndex((t) => t.secondYesPreview);
-  if (firstPreview < 0) return false;
-  const yeses = turns.slice(firstPreview + 1).filter((t) => t.role === "user" && isExplicitYes(t.text));
-  return yeses.length >= 2;
+  // Count from the first preview with this confirmation id: the server gives the same cart the same id, so
+  // previewing it again doesn't reset the count, and a yes to an earlier order never counts for this one.
+  const shown = shownConfirmation(turns);
+  const firstPreview = turns.findIndex((t) => t.secondYesPreview && t.confirmationId === shown);
+  if (!shown || firstPreview < 0) return false;
+  const answersPreview = (i: number) => turns[i - 1].role === "assistant" && turns[i - 1].cartEvent === "previewed";
+  return turns.filter((t, i) => i > firstPreview && t.role === "user" && isExplicitYes(t.text) && answersPreview(i)).length >= 2;
 }
 
 /**
