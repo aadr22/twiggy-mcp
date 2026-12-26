@@ -92,18 +92,19 @@ npm run dev                        # http://localhost:3000
 | Var | Where | Purpose |
 |---|---|---|
 | `DATABASE_URL` | API | `postgresql+asyncpg://…` in production, SQLite by default |
-| `JWT_SECRET` | API | 32+ random bytes; signs user tokens |
+| `JWT_SECRET` | API | 32+ random bytes; signs user tokens. The API refuses to start in production with the example value |
 | `SIM_SPEED` | API | Order simulator speed-up (default 10×) |
 | `ENFORCE_OPENING_HOURS` | API | `true` locally; `false` on the demo deploy so reviewers can order at any hour (restaurants with `is_open=false` are always refused) |
 | `TWIGGY_API_URL` | Web | Base URL of the API |
 | `GEMINI_API_KEY` | Web | LLM key |
+| `WEB_PROXY_SECRET` | API and Web | Optional: the same random 32+ characters on both sides. Lets the rate limits tell website visitors apart; without it they count as one address |
 | `GENIE_MODEL` | Web | Default `gemini-flash-lite-latest` |
 
 ## Tests
 
 ```bash
-cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, hidden instructions, budget choices, groups and group links (160 tests)
-cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech, cart sections (101 tests)
+cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, hidden instructions, budget choices, groups and group links, security fixes (188 tests; one needs Postgres)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech, cart sections, security fixes (112 tests)
 ```
 
 ## Deploy
