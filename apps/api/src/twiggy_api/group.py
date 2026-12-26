@@ -1,7 +1,8 @@
-"""Group orders: everyone's diet and allergens apply to every dish in the shared cart.
+"""Group orders: everyone's diet and allergens apply to every shared dish.
 
-The signed-in user's own rules always apply too, so a group can only make the rules stricter.
-No agent, and no text it was tricked by, can use a group to get around the user's profile.
+The signed-in user's own rules always apply too, so naming a group can only make the rules stricter.
+No agent, and no text it was tricked by, can use a group to get around the user's profile: only a friend
+who joined by link can add an individual dish that the user could not eat (`group_link.py`).
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import rules
 from .errors import TwiggyError
-from .models import Dish, GroupGuest, GroupLink, GroupMember, GroupPick, User
+from .models import Dish, GroupGuest, GroupLink, GroupMember, GroupPick, IndividualItem, User
 from .schemas import GroupPerson
 
 MAX_GROUP = 20
@@ -61,6 +62,7 @@ async def clear(session: AsyncSession, user: User, *, ended: str) -> None:
     """End the group: everyone leaves and a shared link stops working, with the reason friends will see."""
     ids = [m.id for m in await members(session, user)]
     if ids:
+        await session.execute(delete(IndividualItem).where(IndividualItem.member_id.in_(ids)))
         await session.execute(delete(GroupPick).where(GroupPick.member_id.in_(ids)))
         await session.execute(delete(GroupGuest).where(GroupGuest.member_id.in_(ids)))
         await session.execute(delete(GroupMember).where(GroupMember.id.in_(ids)))

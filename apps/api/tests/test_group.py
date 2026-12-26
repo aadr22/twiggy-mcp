@@ -1,4 +1,4 @@
-"""Group orders: one shared cart that is safe for everyone eating from it."""
+"""Group orders: shared dishes are safe for everyone, individual dishes for the person eating them."""
 from unittest.mock import patch
 
 import pytest
@@ -72,3 +72,35 @@ async def test_unknown_allergy_is_refused_not_ignored(client):
     async with mcp_session(await _token(client)) as s:
         r = await s.call_tool("set_group", {"people": [{"name": "Lee", "allergens": ["kiwi"]}]})
         assert r.is_error and "unknown_allergen" in r.content[0].text
+
+
+async def test_the_users_individual_dish_follows_only_their_own_rules(client):
+    async with mcp_session(await _token(client, diet="nonveg", allergens=["shellfish"], budget=5000)) as s:
+        await s.call_tool("set_group", {"people": [RIYA]})
+        chicken = await _dish(s, query="chicken", just_for_me=True)
+        cart = (await s.call_tool("add_to_cart", {"dish_id": chicken["id"], "just_for_me": True})).structured_content
+        assert cart["items"][0]["for_person"] == "me" and cart["conflicts"] == []
+        assert [p["amount"] for p in cart["shares"]] == [chicken["price"], 0]
+        assert not (await s.call_tool("preview_order", {})).is_error
+        prawns = await s.call_tool("search_restaurants", {"query": "prawn", "just_for_me": True})
+        assert prawns.structured_content["results"] == []  # the user's own allergy still applies
+
+
+async def test_an_agent_cannot_add_a_dish_for_an_invented_guest(client):
+    """Otherwise text that tricks an agent could get the user's allergen into the cart under another name."""
+    async with mcp_session(await _token(client, diet="veg", allergens=["gluten"])) as s:
+        await s.call_tool("set_group", {"people": [SAM]})
+        for extra in ({}, {"just_for_me": True}, {"for_person": "Sam"}, {"person": "Sam"}):
+            assert (await s.call_tool("add_to_cart", {"dish_id": "D0002", **extra})).is_error
+        assert (await s.call_tool("view_cart", {})).structured_content["items"] == []
+
+
+async def test_without_a_group_an_individual_dish_is_an_ordinary_one(client):
+    async with mcp_session(await _token(client, diet="nonveg", budget=5000)) as s:
+        dish = (await _dish(s))["id"]
+        cart = (await s.call_tool("add_to_cart", {"dish_id": dish, "just_for_me": True})).structured_content
+        assert cart["items"][0]["for_person"] is None
+        await s.call_tool("set_group", {"people": [SAM]})
+        await s.call_tool("add_to_cart", {"dish_id": dish, "just_for_me": True})
+        cart = (await s.call_tool("set_group", {"people": []})).structured_content
+        assert [(i["quantity"], i["for_person"]) for i in cart["items"]] == [(2, None)]

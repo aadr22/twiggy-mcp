@@ -8,7 +8,7 @@ const secondary = "inline-flex min-h-11 items-center gap-2 text-sm font-semibold
 
 type Props = { cart: Cart; busy: boolean; link: string | null; onLink: (token: string | null) => void; onSay: (t: string) => void };
 
-/** Who else is eating, and the link friends use to add their own dishes. The server checks every dish against everyone. */
+/** Who else is eating, and the link friends use to add their own dishes. The server checks shared dishes against everyone. */
 export default function GroupBox({ cart, busy, link, onLink, onSay }: Props) {
   const [copied, setCopied] = useState(false);
   const [working, setWorking] = useState(false);
@@ -52,7 +52,7 @@ export default function GroupBox({ cart, busy, link, onLink, onSay }: Props) {
   return (
     <section aria-label="Group order" className="mb-3 rounded-lg bg-raised p-4">
       <p className="flex items-center gap-2 font-semibold"><Users className="size-4" aria-hidden="true" />
-        {group.length === 0 ? "Waiting for friends to join" : cart.conflicts?.length ? "Not safe for everyone yet" : `Safe for ${cart.people === 2 ? "both" : `all ${cart.people}`} of you`}
+        {group.length === 0 ? "Waiting for friends to join" : cart.conflicts?.length ? "Not safe for everyone yet" : `Ordering for ${cart.people}`}
       </p>
       <ul className="mt-2 space-y-1 text-sm text-muted">
         {group.map((p, i) => (
@@ -66,7 +66,7 @@ export default function GroupBox({ cart, busy, link, onLink, onSay }: Props) {
           <button onClick={() => void share()} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand font-semibold text-on-brand transition-colors hover:bg-brand-hover">
             {copied ? <Check className="size-4" aria-hidden="true" /> : <Share2 className="size-4" aria-hidden="true" />}{copied ? "Link copied" : "Share the link"}
           </button>
-          <p className="mt-2 text-sm text-muted">Friends can add dishes for 3 hours. Only you can place the order.</p>
+          <p className="mt-2 text-sm text-muted">Shared dishes are safe for everyone. Each friend can also add their own. Only you can place the order.</p>
         </>
       )}
       {problem && <p role="alert" className="mt-2 text-sm text-danger">{problem}</p>}

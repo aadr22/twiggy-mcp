@@ -187,7 +187,7 @@ export default function Genie({ profile, suggestions, weather }: Props) {
           </form>
         </main>
         <CartPanel cart={cart} orders={orders} busy={busy} open={cartOpen} onClose={() => setCartOpen(false)} onSay={send}
-          link={link} onLink={(token) => { setLink(token); void refresh(); }} />
+          link={link} onLink={(token) => { setLink(token); void refresh(); }} onChanged={refresh} />
       </div>
     </div>
   );

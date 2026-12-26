@@ -48,15 +48,16 @@ async def guest_dishes(token: str, query: str | None = None, key: str | None = G
 
 class GuestItemIn(BaseModel):
     dish_id: str
+    shared: bool = False
 
 
 @router.post("/join/{token}/add", response_model=GuestView)
 async def guest_add(token: str, body: GuestItemIn, key: str | None = GUEST_KEY,
                     session: AsyncSession = DB) -> GuestView:
-    return await group_link.add(session, token, key, body.dish_id)
+    return await group_link.add(session, token, key, body.dish_id, shared=body.shared)
 
 
 @router.post("/join/{token}/remove", response_model=GuestView)
 async def guest_remove(token: str, body: GuestItemIn, key: str | None = GUEST_KEY,
                        session: AsyncSession = DB) -> GuestView:
-    return await group_link.remove(session, token, key, body.dish_id)
+    return await group_link.remove(session, token, key, body.dish_id, shared=body.shared)

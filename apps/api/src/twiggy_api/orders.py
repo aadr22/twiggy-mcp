@@ -17,7 +17,7 @@ from .catalog import get_restaurant
 from .config import get_settings
 from .db import SessionLocal
 from .errors import TwiggyError
-from .models import ConfirmationWarning, Dish, Order, OrderConfirmation, User
+from .models import ConfirmationWarning, Order, OrderConfirmation, User
 from .schemas import CartLine, CartOut, OrderOut, PreviewOut
 
 ACCEPT_AT_MIN = 1
@@ -45,11 +45,7 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     if not rules.accepting_orders(restaurant.is_open, restaurant.open_hours,
                                   enforce_hours=get_settings().enforce_opening_hours):
         raise TwiggyError("restaurant_closed", f"{restaurant.name} is not taking orders right now.", status=409)
-    group = await group_svc.members(session, user)
-    for line in cart.items:  # profile or group may have changed since items were added
-        dish = await session.get(Dish, line.dish_id)
-        if dish is not None:
-            cart_svc.check_dish_allowed(user, dish, group)
+    await cart_svc.check_all(session, user)
     s = get_settings()
     high_value = cart.total > s.high_value_threshold_inr
     over_budget = cart.total > user.budget
@@ -64,9 +60,9 @@ async def preview(session: AsyncSession, user: User) -> PreviewOut:
     if high_value:
         steps.append(f"The total exceeds ₹{s.high_value_threshold_inr}: place_order will stop once and "
                      "ask you to confirm the amount with the user again.")
-    if over_budget:
-        steps.append(f"The total exceeds the user's budget of ₹{user.budget}: place_order will stop once and "
-                     "ask you to get the user's approval for the amount.")
+    if cart.budget_warning:
+        steps.append(f"{cart.budget_warning.message} The choices are in cart.budget_warning. place_order will stop "
+                     "once and ask you to get the user's approval for the amount.")
     return PreviewOut(confirmation_id=conf.id, expires_at=conf.expires_at, cart=cart,
                       deliver_to=user.address, requires_high_value_confirmation=high_value,
                       requires_over_budget_confirmation=over_budget, instructions=" ".join(steps))
@@ -151,7 +147,9 @@ async def _require_second_confirmation(session: AsyncSession, user: User, conf: 
         f"ending your reply with that question. Do not say the order is being placed. "
         f"Only after they say yes, call place_order "
         f"with the same confirmation_id and {flags}.",
-        status=409, total=cart.total, required=list(needed))
+        status=409, total=cart.total, required=list(needed),
+        **({"instead_of_continuing": cart.budget_warning.model_dump(include={"swaps", "leave_out"})}
+           if cart.budget_warning else {}))
 
 
 async def _record_warnings(confirmation_id: str, kinds: list[str]) -> None:

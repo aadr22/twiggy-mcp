@@ -36,11 +36,13 @@ class Friend:
         r = await self.client.get(f"{self.url}/dishes", params={"query": query}, headers=self.headers)
         return r.json()
 
-    async def add(self, dish_id):
-        return await self.client.post(f"{self.url}/add", json={"dish_id": dish_id}, headers=self.headers)
+    async def add(self, dish_id, shared=False):
+        body = {"dish_id": dish_id, "shared": shared}
+        return await self.client.post(f"{self.url}/add", json=body, headers=self.headers)
 
-    async def remove(self, dish_id):
-        return await self.client.post(f"{self.url}/remove", json={"dish_id": dish_id}, headers=self.headers)
+    async def remove(self, dish_id, shared=False):
+        body = {"dish_id": dish_id, "shared": shared}
+        return await self.client.post(f"{self.url}/remove", json=body, headers=self.headers)
 
 
 @pytest.fixture
@@ -55,42 +57,89 @@ async def _cart(client, host):
     return (await client.get("/api/cart", headers=host)).json()
 
 
-async def test_friends_add_dishes_to_the_users_cart(client, shared):
+async def test_friends_share_dishes_that_everyone_can_eat(client, shared):
     host, friend = shared
     riya, sam = friend(), friend()
     assert (await riya.join(RIYA)).status_code == 200
     assert (await sam.join(SAM)).status_code == 200
-    dish = (await riya.dishes())[0]
-    assert (await riya.add(dish["dish_id"])).status_code == 200
-    seen = (await sam.add(dish["dish_id"])).json()
+    dish = next(d for d in await riya.dishes() if d["safe_for_all"])
+    assert (await riya.add(dish["dish_id"], shared=True)).status_code == 200
+    seen = (await sam.add(dish["dish_id"], shared=True)).json()
     assert seen["items"][0]["quantity"] == 2 and seen["items"][0]["mine"] == 1
     cart = await _cart(client, host)
     assert cart["people"] == 3 and cart["items"][0]["added_by"] == ["Riya", "Sam"]
     assert cart["per_person"] == -(-cart["total"] // 3)
 
 
-async def test_a_friend_is_only_offered_and_can_only_add_what_everyone_can_eat(client, shared):
+async def test_an_individual_dish_only_has_to_suit_the_friend_eating_it(client, shared):
     host, friend = shared
-    chicken = (await client.get("/api/restaurants", params={"query": "chicken"}, headers=host)).json()
-    chicken_id = chicken["results"][0]["matching_dishes"][0]["id"]
     riya, sam = friend(), friend()
     await riya.join(RIYA)
     await sam.join(SAM)
-    assert await sam.dishes("chicken") == []
-    refused = await sam.add(chicken_id)
+    chicken = (await sam.dishes("chicken"))[0]
+    assert not chicken["safe_for_all"]
+    assert await riya.dishes("chicken") == []
+    assert (await riya.add(chicken["dish_id"])).status_code == 422  # not even as her own dish
+    seen = (await sam.add(chicken["dish_id"])).json()
+    assert seen["your_share"] == chicken["price"] and not seen["needs_change"]
+    cart = await _cart(client, host)
+    assert cart["items"][0]["for_person"] == "Sam" and cart["conflicts"] == []
+    assert {s["name"]: s["amount"] for s in cart["shares"]} == {"me": 0, "Riya": 0, "Sam": chicken["price"]}
+    assert (await client.post("/api/orders/preview", headers=host)).status_code == 200
+
+
+async def test_a_shared_dish_must_suit_everyone(client, shared):
+    host, friend = shared
+    riya, sam = friend(), friend()
+    await riya.join(RIYA)
+    await sam.join(SAM)
+    refused = await sam.add((await sam.dishes("chicken"))[0]["dish_id"], shared=True)
     assert refused.status_code == 422
     assert "Riya" not in refused.text and "jain" not in refused.text  # whose rule it was stays private
     assert (await _cart(client, host))["items"] == []
 
 
-async def test_the_users_own_rules_hold_against_friends(client, token_for):
+async def test_the_users_own_rules_hold_for_shared_dishes(client, token_for):
     host = await token_for(diet="veg", allergens=["gluten"])
     link = (await client.post("/api/group-link", headers=host)).json()
     sam = Friend(client, f"/api/join/{link['token']}")
     await sam.join(SAM)
-    assert (await sam.add("D0002")).status_code == 422  # not veg
-    refused = await sam.add("D0003")
+    assert (await sam.add("D0002", shared=True)).status_code == 422  # not veg
+    refused = await sam.add("D0003", shared=True)
     assert refused.status_code == 422 and "gluten" not in refused.text
+
+
+async def test_the_user_is_told_when_a_friends_dish_has_their_allergen(client, token_for):
+    host = await token_for(diet="veg", allergens=["gluten"])
+    link = (await client.post("/api/group-link", headers=host)).json()
+    sam = Friend(client, f"/api/join/{link['token']}")
+    await sam.join(SAM)
+    assert (await sam.add("D0003")).status_code == 200
+    note = (await _cart(client, host))["keep_separate"][0]
+    assert "for Sam" in note and "gluten" in note and "You are allergic" in note
+
+
+async def test_friends_do_not_see_each_others_individual_dishes(client, shared):
+    _, friend = shared
+    riya, sam = friend(), friend()
+    await riya.join(RIYA)
+    await sam.join(SAM)
+    await sam.add((await sam.dishes("chicken"))[0]["dish_id"])
+    seen = await riya.view()
+    assert seen["items"] == [] and seen["total"] > 0
+
+
+async def test_an_individual_dish_added_after_the_preview_voids_it(client, shared):
+    host, friend = shared
+    sam = friend()
+    await sam.join(SAM)
+    first = (await sam.dishes())[0]
+    await sam.add(first["dish_id"])
+    second = next(d for d in await sam.dishes() if d["dish_id"] != first["dish_id"])
+    old = (await client.post("/api/orders/preview", headers=host)).json()["confirmation_id"]
+    await sam.add(second["dish_id"])
+    r = await client.post("/api/orders", json={"confirmation_id": old}, headers=host)
+    assert r.json()["error"] == "cart_changed"
 
 
 async def test_nothing_slips_in_after_the_user_saw_the_preview(client, shared):
@@ -145,15 +194,22 @@ async def test_joining_is_needed_to_look_or_add(shared):
     assert (await stranger.dishes())["error"] == "not_joined"
 
 
-async def test_a_friend_removes_only_their_own_items(client, shared):
+@pytest.mark.parametrize("as_shared", [True, False])
+async def test_a_friend_removes_only_their_own_items(shared, as_shared):
     _, friend = shared
     riya, sam = friend(), friend()
     await riya.join(RIYA)
     await sam.join(SAM)
-    dish = (await riya.dishes())[0]["dish_id"]
-    await riya.add(dish)
-    assert (await sam.remove(dish)).status_code == 403
-    assert (await riya.remove(dish)).json()["items"] == []
+    dish = next(d for d in await riya.dishes() if d["safe_for_all"])["dish_id"]
+    await riya.add(dish, as_shared)
+    assert (await sam.remove(dish, as_shared)).status_code == 403
+    assert (await riya.remove(dish, as_shared)).json()["items"] == []
+
+
+async def test_a_name_cannot_pose_as_the_user(shared):
+    _, friend = shared
+    for name in ("me", "You"):
+        assert (await friend().join({**SAM, "name": name})).status_code == 422
 
 
 async def test_each_friend_has_an_item_limit(shared):
@@ -213,15 +269,16 @@ async def test_ending_the_group_takes_friends_and_their_dishes_out(client, share
     riya, sam = friend(), friend()
     await riya.join(RIYA)
     await sam.join(SAM)
-    a = (await riya.dishes())[0]["dish_id"]
-    await riya.add(a)
+    a = next(d for d in await riya.dishes() if d["safe_for_all"])["dish_id"]
+    await riya.add(a, shared=True)
     b = next(d["dish_id"] for d in await riya.dishes() if d["dish_id"] != a)  # same restaurant from now on
-    await sam.add(a)
+    await sam.add(a, shared=True)
     await sam.add(b)
-    await client.post("/api/cart/items", json={"dish_id": a}, headers=host)  # the user's own
+    await client.post("/api/cart/items", json={"dish_id": a}, headers=host)  # the user's own, shared
+    await client.post("/api/cart/items", json={"dish_id": a, "just_for_me": True}, headers=host)  # and individual
     assert (await client.post("/api/group-link/end", headers=host)).status_code == 204
     cart = await _cart(client, host)
-    assert [(i["dish_id"], i["quantity"]) for i in cart["items"]] == [(a, 1)] and cart["people"] == 1
+    assert [(i["dish_id"], i["quantity"]) for i in cart["items"]] == [(a, 2)] and cart["people"] == 1
     assert (await client.get("/api/group-link", headers=host)).json() is None
     assert (await sam.view())["status"] == "closed"
 
@@ -248,7 +305,7 @@ async def test_removing_a_dish_forgets_who_added_it(client, shared):
     sam = friend()
     await sam.join(SAM)
     dish = (await sam.dishes())[0]["dish_id"]
-    await sam.add(dish)
+    await sam.add(dish, shared=True)
     await client.put(f"/api/cart/items/{dish}", json={"quantity": 0}, headers=host)
     cart = (await client.post("/api/cart/items", json={"dish_id": dish}, headers=host)).json()
     assert cart["items"][0]["added_by"] == []

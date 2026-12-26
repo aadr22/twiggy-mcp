@@ -99,6 +99,8 @@ class CartLine(BaseModel):
     spice_level: int
     veg_type: str
     added_by: list[str] = Field(default_factory=list, description="Friends who added this through the group link")
+    for_person: str | None = Field(default=None, description="Group orders: an individual dish for this person only "
+                                   "('me' is the user). Empty means the dish is shared and safe for everyone")
 
 
 class GroupPerson(BaseModel):
@@ -106,6 +108,36 @@ class GroupPerson(BaseModel):
     name: str = Field(min_length=1, max_length=40, description="e.g. 'Riya', or 'Guest 1' if unnamed")
     diet: Diet = Field(default="nonveg", description="Use nonveg only if they have no diet restriction")
     allergens: list[str] = Field(default_factory=list, max_length=20, description="e.g. ['peanut', 'dairy']")
+
+
+class BudgetSwap(BaseModel):
+    dish_id: str = Field(description="The dish in the cart to replace")
+    name: str
+    for_person: str | None = None
+    new_dish_id: str
+    new_name: str
+    new_price: int
+    new_total: int
+
+
+class BudgetLeaveOut(BaseModel):
+    dish_id: str
+    name: str
+    for_person: str | None = None
+    new_total: int
+
+
+class BudgetWarning(BaseModel):
+    """The cart is over the user's budget. The user picks: continue, swap a dish, or leave one out."""
+    message: str
+    over_by: int
+    swaps: list[BudgetSwap] = Field(description="Similar, safe, cheaper dishes that bring the total within budget")
+    leave_out: list[BudgetLeaveOut]
+
+
+class Share(BaseModel):
+    name: str
+    amount: int
 
 
 class CartOut(BaseModel):
@@ -118,8 +150,13 @@ class CartOut(BaseModel):
     over_budget: bool
     group: list[GroupPerson] = Field(default_factory=list, description="Other people sharing this order")
     people: int = Field(default=1, description="The user plus the group")
-    per_person: int = Field(default=0, description="Equal share of the total, rounded up")
-    conflicts: list[str] = Field(default_factory=list, description="Cart items someone in the group can't eat")
+    per_person: int = Field(default=0, description="Equal share of the shared dishes, rounded up")
+    shares: list[Share] = Field(default_factory=list, description="Group orders: what each person owes, their "
+                                "part of the shared dishes plus their individual ones")
+    conflicts: list[str] = Field(default_factory=list, description="Cart items that aren't safe for whoever eats them")
+    keep_separate: list[str] = Field(default_factory=list, description="Individual dishes with an allergen of "
+                                     "someone else in the group: tell the user")
+    budget_warning: BudgetWarning | None = None
 
 
 class GroupLinkOut(BaseModel):
@@ -132,19 +169,21 @@ class GuestKeyOut(BaseModel):
 
 
 class GuestDish(BaseModel):
-    """What a friend sees of a dish; everything offered is already safe for the whole group."""
+    """What a friend sees of a dish; everything offered is already safe for that friend."""
     dish_id: str
     name: str
     restaurant_name: str
     price: int
     veg_type: str
     spice_level: int
+    safe_for_all: bool = Field(description="Can also be added as a shared dish")
 
 
 class GuestLine(BaseModel):
     dish_id: str
     name: str
     quantity: int
+    shared: bool
     mine: int = Field(description="How many of these the friend asking added")
     price: int
     veg_type: str
@@ -160,7 +199,7 @@ class GuestView(BaseModel):
     items: list[GuestLine] = Field(default_factory=list)
     people: int = 1
     total: int = 0
-    per_person: int = 0
+    your_share: int = 0
     needs_change: bool = Field(default=False, description="Something in the cart isn't safe for everyone")
 
 

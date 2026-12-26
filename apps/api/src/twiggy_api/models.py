@@ -118,6 +118,21 @@ class GroupPick(Base):
     quantity: Mapped[int] = mapped_column(Integer)
 
 
+class IndividualItem(Base):
+    """A dish in a group order for one person only, checked against that person's rules, not the group's.
+
+    member_id NULL is the signed-in user; anyone else is a friend who joined by link and chose it themselves.
+    """
+
+    __tablename__ = "individual_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("group_members.id", ondelete="CASCADE"), index=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
+    quantity: Mapped[int] = mapped_column(Integer)
+    dish: Mapped[Dish] = relationship()
+
+
 class OrderConfirmation(Base):
     """Issued by preview_order; place_order must present a valid, unexpired, unused one."""
 

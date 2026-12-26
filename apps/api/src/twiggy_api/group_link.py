@@ -1,7 +1,8 @@
 """Group orders by link: friends join with their own diet and allergies and add dishes themselves.
 
-A friend acts on the user's cart through the same guarded functions as the user, so every dish still has
-to be safe for the user and everyone in the group. A friend can never preview, place or see an order.
+A friend acts on the user's cart through the same guarded functions as the user. A dish they share has to be
+safe for the user and everyone in the group; an individual dish has to be safe for that friend. A friend
+can never preview, place or see an order.
 Joining and adding both change the cart hash, so nothing can slip in after the user has said yes.
 """
 from __future__ import annotations
@@ -12,24 +13,39 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from . import cart as cart_svc
-from . import catalog, rules
 from . import group as group_svc
+from . import rules
+from .config import get_settings
 from .errors import TwiggyError
-from .models import CartItem, GroupGuest, GroupLink, GroupMember, GroupPick, User
+from .models import (
+    CartItem,
+    Dish,
+    GroupGuest,
+    GroupLink,
+    GroupMember,
+    GroupPick,
+    IndividualItem,
+    Restaurant,
+    User,
+)
 from .schemas import GroupLinkOut, GroupPerson, GuestDish, GuestLine, GuestView
 
 LINK_TTL = timedelta(hours=3)
 MAX_ITEMS_PER_GUEST = 5
+MAX_DISHES = 30
 MAX_NAME = 24
 MAX_NAME_WORDS = 3
+RESERVED = {cart_svc.ME, "you"}  # how the cart refers to the user
 
 
 def _is_name(name: str) -> bool:
     """Friends' names reach the AI through the cart, so they are kept to what a name in any script needs."""
     letters = all(unicodedata.category(c)[0] in "LM" or c in " .'-\u2019" for c in name)
-    return (letters and 0 < len(name) <= MAX_NAME and len(name.split()) <= MAX_NAME_WORDS
+    return (letters and name.casefold() not in RESERVED and 0 < len(name) <= MAX_NAME
+            and len(name.split()) <= MAX_NAME_WORDS
             and not rules.wrap_untrusted(name)["suspicious"])
 
 
@@ -67,7 +83,7 @@ async def end(session: AsyncSession, user: User) -> None:
         for pick in list(await session.scalars(select(GroupPick).where(GroupPick.member_id.in_(joined)))):
             await _take_out(session, user, pick.dish_id, pick.quantity)
     await group_svc.clear(session, user, ended="closed")
-    await session.flush()
+    await cart_svc.fold_individual(session, user)
 
 
 async def _link(session: AsyncSession, token: str, *, change: bool = False) -> tuple[GroupLink, User]:
@@ -123,71 +139,94 @@ async def view(session: AsyncSession, token: str, key: str | None) -> GuestView:
         return base
     cart = await cart_svc.view(session, host)
     mine = {p.dish_id: p.quantity for p in await _picks(session, member)}
+    own = await _own(session, member)
+    items = [GuestLine(dish_id=i.dish_id, name=i.name, quantity=i.quantity, price=i.unit_price, shared=True,
+                       mine=min(mine.get(i.dish_id, 0), i.quantity), veg_type=i.veg_type)
+             for i in cart.items if i.for_person is None]
+    items += [GuestLine(dish_id=i.dish_id, name=i.dish.name, quantity=i.quantity, price=i.dish.price, shared=False,
+                        mine=i.quantity, veg_type=i.dish.veg_type) for i in own]
     return base.model_copy(update={
         "joined": True, "you": GroupPerson(name=member.name, diet=member.diet, allergens=member.allergens),
-        "restaurant_name": cart.restaurant_name, "people": cart.people, "total": cart.total,
-        "per_person": cart.per_person, "needs_change": bool(cart.conflicts),
-        "items": [GuestLine(dish_id=i.dish_id, name=i.name, quantity=i.quantity, price=i.unit_price,
-                            mine=min(mine.get(i.dish_id, 0), i.quantity), veg_type=i.veg_type) for i in cart.items]})
+        "restaurant_name": cart.restaurant_name, "people": cart.people, "total": cart.total, "items": items,
+        "your_share": cart.per_person + sum(i.dish.price * i.quantity for i in own),
+        "needs_change": bool(cart.conflicts)})
 
 
 async def dishes(session: AsyncSession, token: str, key: str | None, query: str | None) -> list[GuestDish]:
-    """Dishes safe for the whole group: from the cart's restaurant, or from any while the cart is empty."""
-    host, _ = await _joined(session, token, key)
-    q = (query or "").strip().lower()
-    cart = await cart_svc.view(session, host)
-    if cart.restaurant_id:
-        menu = await catalog.menu(session, host, cart.restaurant_id)
-        found = [(menu.restaurant.name, d) for d in menu.dishes if d.safe_for_you and q in d.name.lower()]
-    else:
-        results = (await catalog.search(session, host, query=q or None, limit=catalog.MAX_RESULTS)).results
-        found = [(r.name, d) for r in results for d in r.matching_dishes]
-    found.sort(key=lambda f: (-f[1].rating, f[1].price))
-    return [GuestDish(dish_id=d.id, name=d.name, restaurant_name=restaurant, price=d.price, veg_type=d.veg_type,
-                      spice_level=d.spice_level) for restaurant, d in found[:30]]
-
-
-async def add(session: AsyncSession, token: str, key: str | None, dish_id: str) -> GuestView:
+    """Dishes safe for this friend: from the cart's restaurant, or from any while the cart is empty."""
     host, member = await _joined(session, token, key)
-    picks = await _picks(session, member)
-    if sum(p.quantity for p in picks) >= MAX_ITEMS_PER_GUEST:
+    cart = await cart_svc.view(session, host)
+    stmt = (select(Dish).join(Restaurant).options(selectinload(Dish.restaurant))
+            .where(func.lower(Restaurant.city) == host.city.lower()).order_by(Dish.rating.desc(), Dish.price, Dish.id))
+    if cart.restaurant_id:
+        stmt = stmt.where(Dish.restaurant_id == cart.restaurant_id)
+    if q := (query or "").strip():
+        stmt = stmt.where(Dish.name.icontains(q, autoescape=True))
+    group = await group_svc.members(session, host)
+    found: list[GuestDish] = []
+    for dish in await session.scalars(stmt):
+        r = dish.restaurant
+        if group_svc.conflict(member, dish) or not rules.accepting_orders(
+                r.is_open, r.open_hours, enforce_hours=get_settings().enforce_opening_hours):
+            continue
+        found.append(GuestDish(dish_id=dish.id, name=dish.name, restaurant_name=r.name, price=dish.price,
+                               veg_type=dish.veg_type, spice_level=dish.spice_level,
+                               safe_for_all=cart_svc.safe_for_all(host, dish, group)))
+        if len(found) == MAX_DISHES:
+            break
+    return found
+
+
+async def add(session: AsyncSession, token: str, key: str | None, dish_id: str, *, shared: bool) -> GuestView:
+    host, member = await _joined(session, token, key)
+    picks, own = await _picks(session, member), await _own(session, member)
+    if sum(i.quantity for i in (*picks, *own)) >= MAX_ITEMS_PER_GUEST:
         raise TwiggyError("too_many_items", f"Each friend can add up to {MAX_ITEMS_PER_GUEST} items.", status=409)
     dish_id = dish_id.strip().upper()
-    try:
-        await cart_svc.add(session, host, dish_id, 1)  # every guardrail runs here
+    try:  # every guardrail runs in here
+        await cart_svc.add(session, host, dish_id, friend=None if shared else member)
     except TwiggyError as exc:
         raise _for_guest(exc) from exc
-    mine = next((p for p in picks if p.dish_id == dish_id), None)
-    if mine:
-        mine.quantity += 1
-    else:
-        session.add(GroupPick(member_id=member.id, dish_id=dish_id, quantity=1))
-    await session.flush()
+    if shared:
+        mine = next((p for p in picks if p.dish_id == dish_id), None)
+        if mine:
+            mine.quantity += 1
+        else:
+            session.add(GroupPick(member_id=member.id, dish_id=dish_id, quantity=1))
+        await session.flush()
     return await view(session, token, key)
 
 
-async def remove(session: AsyncSession, token: str, key: str | None, dish_id: str) -> GuestView:
+async def remove(session: AsyncSession, token: str, key: str | None, dish_id: str, *, shared: bool) -> GuestView:
     """Take back one of the friend's own items; other people's are out of reach."""
     host, member = await _joined(session, token, key)
-    pick = await session.get(GroupPick, (member.id, dish_id.strip().upper()))
-    if pick is None:
+    dish_id = dish_id.strip().upper()
+    mine = await _picks(session, member) if shared else await _own(session, member)
+    item = next((i for i in mine if i.dish_id == dish_id), None)
+    if item is None:
         raise TwiggyError("not_yours", "You can only remove dishes you added.", status=403)
-    if pick.quantity > 1:
-        pick.quantity -= 1
+    if item.quantity > 1:
+        item.quantity -= 1
     else:
-        await session.delete(pick)
+        await session.delete(item)
     await session.flush()
-    await _take_out(session, host, pick.dish_id, 1)
+    if shared:
+        await _take_out(session, host, dish_id, 1)
     return await view(session, token, key)
 
 
 def _for_guest(exc: TwiggyError) -> TwiggyError:
     """The cart's own messages say whose diet or allergy is the problem; that is private to the user."""
     if exc.code in ("diet_violation", "allergen_violation"):
-        return TwiggyError("not_safe_for_group", "Someone in this group can't eat that dish.", status=422)
+        return TwiggyError("not_safe_for_group", "That dish isn't safe for everyone it would be for.", status=422)
     if exc.code == "different_restaurant":
         return TwiggyError(exc.code, "The group is already ordering from another restaurant.", status=409)
     return exc
+
+
+async def _own(session: AsyncSession, member: GroupMember) -> list[IndividualItem]:
+    return list(await session.scalars(select(IndividualItem).options(selectinload(IndividualItem.dish))
+                                      .where(IndividualItem.member_id == member.id).order_by(IndividualItem.id)))
 
 
 async def _picks(session: AsyncSession, member: GroupMember) -> list[GroupPick]:

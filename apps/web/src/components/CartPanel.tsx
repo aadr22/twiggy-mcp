@@ -1,13 +1,18 @@
 "use client";
 
 import { Bike, ChefHat, CircleCheck, ClipboardCheck, Clock, Flame, House, ShoppingBag, X } from "lucide-react";
+import { cartSections, personLabel } from "@/lib/cartSections";
 import { rupees } from "@/lib/rupees";
+import BudgetChoices from "./BudgetChoices";
 import FoodMark from "./FoodMark";
 import GroupBox from "./GroupBox";
 
-export type CartLine = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; spice_level: number; veg_type: string; added_by?: string[] };
+export type CartLine = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number; spice_level: number; veg_type: string; added_by?: string[]; for_person?: string | null };
 export type Cart = { restaurant_id: string | null; restaurant_name: string | null; items: CartLine[]; total: number; eta_minutes: number | null; budget: number; over_budget: boolean;
-  group?: { name: string; diet: string; allergens: string[] }[]; people?: number; per_person?: number; conflicts?: string[] };
+  group?: { name: string; diet: string; allergens: string[] }[]; people?: number; per_person?: number; conflicts?: string[];
+  shares?: { name: string; amount: number }[]; keep_separate?: string[];
+  budget_warning?: { over_by: number; swaps: { dish_id: string; name: string; for_person: string | null; new_dish_id: string; new_name: string; new_total: number }[];
+    leave_out: { dish_id: string; name: string; for_person: string | null; new_total: number }[] } | null };
 export type Order = { order_id: string; status: string; restaurant_name: string; total: number; expected_delivery_at: string; items: CartLine[] };
 
 const STEPS = [
@@ -17,39 +22,56 @@ const STEPS = [
   ["OUT_FOR_DELIVERY", "Out for delivery", Bike],
   ["DELIVERED", "Delivered", House],
 ] as const;
-function CartTicket({ cart, busy, onSay }: { cart: Cart; busy: boolean; onSay: (t: string) => void }) {
+
+function Line({ line: l }: { line: CartLine }) {
+  return (
+    <li className="flex gap-2">
+      <FoodMark type={l.veg_type} />
+      <div className="min-w-0 flex-1">
+        <p className="leading-snug">{l.name}</p>
+        <p className="mt-0.5 flex items-center gap-2 text-sm text-muted">
+          <span>Qty {l.quantity}</span>
+          <span className="inline-flex items-center gap-1">
+            <Flame className="size-3.5" aria-hidden="true" />{l.spice_level > 0 ? `Spice ${l.spice_level}/5` : "Not spicy"}
+          </span>
+        </p>
+        {!!l.added_by?.length && <p className="text-sm text-muted">Added by {l.added_by.join(", ")}</p>}
+      </div>
+      <span className="tabular-nums">{rupees(l.line_total)}</span>
+    </li>
+  );
+}
+
+function CartTicket({ cart, busy, onSay, onChanged }: { cart: Cart; busy: boolean; onSay: (t: string) => void; onChanged: () => Promise<void> }) {
+  const sections = cartSections(cart.items);
+  const inGroup = (cart.people ?? 1) > 1;
   return (
     <div className="ticket rounded-t-lg bg-raised p-4">
       <p className="font-semibold">{cart.restaurant_name}</p>
       <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
         <Clock className="size-4" aria-hidden="true" /> About {cart.eta_minutes} min
       </p>
-      <ul className="my-4 space-y-3 border-y border-dashed border-line py-4">
-        {cart.items.map((l) => (
-          <li key={l.dish_id} className="flex gap-2">
-            <FoodMark type={l.veg_type} />
-            <div className="min-w-0 flex-1">
-              <p className="leading-snug">{l.name}</p>
-              <p className="mt-0.5 flex items-center gap-2 text-sm text-muted">
-                <span>Qty {l.quantity}</span>
-                <span className="inline-flex items-center gap-1">
-                  <Flame className="size-3.5" aria-hidden="true" />{l.spice_level > 0 ? `Spice ${l.spice_level}/5` : "Not spicy"}
-                </span>
-              </p>
-              {!!l.added_by?.length && <p className="text-sm text-muted">Added by {l.added_by.join(", ")}</p>}
-            </div>
-            <span className="tabular-nums">{rupees(l.line_total)}</span>
-          </li>
+      <div className="my-4 space-y-4 border-y border-dashed border-line py-4">
+        {sections.map(({ title, lines }) => (
+          <section key={title} aria-label={inGroup ? title : undefined}>
+            {inGroup && <h3 className="mb-2 text-sm font-semibold text-muted">{title}</h3>}
+            <ul className="space-y-3">{lines.map((l) => <Line key={l.dish_id} line={l} />)}</ul>
+          </section>
         ))}
-      </ul>
+      </div>
       <p className="flex items-baseline justify-between text-lg font-bold">
         <span>Total</span><span className="tabular-nums">{rupees(cart.total)}</span>
       </p>
-      {(cart.people ?? 1) > 1 && <p className="mt-1 text-sm text-muted">{rupees(cart.per_person ?? 0)} each for {cart.people} people</p>}
-      {cart.over_budget && <p className="mt-1 text-sm text-danger">{rupees(cart.total - cart.budget)} over your {rupees(cart.budget)} budget</p>}
+      {inGroup && (
+        <ul aria-label="Each person's share" className="mt-1 space-y-0.5 text-sm text-muted">
+          {cart.shares?.map((s, i) => <li key={i} className="flex justify-between gap-2"><span>{personLabel(s.name)}</span><span className="tabular-nums">{rupees(s.amount)}</span></li>)}
+        </ul>
+      )}
+      {cart.keep_separate?.map((note) => <p key={note} className="mt-2 text-sm text-danger">{note}</p>)}
+      {cart.budget_warning && <BudgetChoices warning={cart.budget_warning} budget={cart.budget} busy={busy} onChanged={onChanged} />}
       <button disabled={busy} onClick={() => onSay("Show me the order preview")}
         className="mt-4 min-h-11 w-full rounded-lg border-2 border-ink font-semibold transition-colors hover:bg-panel disabled:opacity-50">
-        Review order
+        {cart.budget_warning ? "Continue over budget" : "Review order"}
       </button>
     </div>
   );
@@ -79,10 +101,10 @@ function OrderCard({ order }: { order: Order }) {
 }
 
 type Props = { cart: Cart | null; orders: Order[]; busy: boolean; open: boolean; onClose: () => void; onSay: (t: string) => void;
-  link: string | null; onLink: (token: string | null) => void };
+  link: string | null; onLink: (token: string | null) => void; onChanged: () => Promise<void> };
 
 /** Side panel on desktop; opened from the header as a full-screen view on phones. */
-export default function CartPanel({ cart, orders, busy, open, onClose, onSay, link, onLink }: Props) {
+export default function CartPanel({ cart, orders, busy, open, onClose, onSay, link, onLink, onChanged }: Props) {
   const live = orders.filter((o) => o.status !== "CANCELLED").slice(0, 2);
   return (
     <aside aria-label="Cart and orders" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
@@ -94,7 +116,7 @@ export default function CartPanel({ cart, orders, busy, open, onClose, onSay, li
         </button>
       </div>
       {cart && <GroupBox cart={cart} busy={busy} onSay={onSay} link={link} onLink={onLink} />}
-      {cart && cart.items.length > 0 ? <CartTicket cart={cart} busy={busy} onSay={onSay} /> : (
+      {cart && cart.items.length > 0 ? <CartTicket cart={cart} busy={busy} onSay={onSay} onChanged={onChanged} /> : (
         <div className="rounded-lg border-2 border-dashed border-line p-6 text-center text-muted">
           <ShoppingBag className="mx-auto mb-2 size-6" aria-hidden="true" />
           <p>Nothing here yet. Tell Genie what you feel like eating.</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus, Search, Users } from "lucide-react";
+import { Minus, Search, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { Diet } from "@/lib/profileOptions";
 import { rupees } from "@/lib/rupees";
@@ -8,10 +8,10 @@ import Brand from "./Brand";
 import DietFields from "./DietFields";
 import FoodMark from "./FoodMark";
 
-type Item = { dish_id: string; name: string; quantity: number; mine: number; price: number; veg_type: string };
-type Dish = { dish_id: string; name: string; restaurant_name: string; price: number; veg_type: string; spice_level: number };
+type Item = { dish_id: string; name: string; quantity: number; shared: boolean; mine: number; price: number; veg_type: string };
+type Dish = { dish_id: string; name: string; restaurant_name: string; price: number; veg_type: string; spice_level: number; safe_for_all: boolean };
 type View = { host: string; status: "open" | "ordered" | "closed" | "expired"; joined: boolean; you: { name: string } | null;
-  restaurant_name: string | null; items: Item[]; people: number; total: number; per_person: number; needs_change: boolean };
+  restaurant_name: string | null; items: Item[]; people: number; total: number; your_share: number; needs_change: boolean };
 type Result<T> = { data: T; error?: undefined } | { data?: undefined; error: string };
 
 const REFRESH_MS = 5000;
@@ -38,7 +38,7 @@ function JoinForm({ view, busy, onJoin }: { view: View; busy: boolean; onJoin: (
     <form onSubmit={(e) => { e.preventDefault(); onJoin({ name, diet, allergens }); }} className="space-y-5">
       <div>
         <h1 className="text-3xl font-bold leading-tight">Join {view.host || "your friend"}&apos;s order</h1>
-        <p className="mt-2 text-muted">Add what you&apos;d like. You&apos;ll only see dishes everyone in the group can eat.</p>
+        <p className="mt-2 text-muted">Add what you&apos;d like. You&apos;ll only see dishes that fit your diet and allergies.</p>
       </div>
       <label className="block text-sm font-semibold">Your name
         <input required maxLength={24} autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)}
@@ -53,26 +53,35 @@ function JoinForm({ view, busy, onJoin }: { view: View; busy: boolean; onJoin: (
   );
 }
 
-function SharedCart({ view, busy, onRemove }: { view: View; busy: boolean; onRemove: (id: string) => void }) {
+function SharedCart({ view, busy, onRemove }: { view: View; busy: boolean; onRemove: (item: Item) => void }) {
+  const sections = [
+    { title: "Shared by everyone", items: view.items.filter((i) => i.shared) },
+    { title: "Just for you", items: view.items.filter((i) => !i.shared) },
+  ];
   return (
     <section aria-label="Group cart" className="rounded-lg bg-panel p-4">
       <p className="flex items-center gap-2 font-semibold"><Users className="size-4" aria-hidden="true" /> {view.people} people{view.restaurant_name && ` · ${view.restaurant_name}`}</p>
-      {view.items.length === 0 ? <p className="mt-2 text-muted">Nothing here yet. Your pick chooses the restaurant.</p> : (
+      {view.total === 0 ? <p className="mt-2 text-muted">Nothing here yet. Your pick chooses the restaurant.</p> : (
         <>
-          <ul className="mt-3 space-y-2">
-            {view.items.map((i) => (
-              <li key={i.dish_id} className="flex items-start gap-2">
-                <FoodMark type={i.veg_type} />
-                <span className="min-w-0 flex-1">{i.quantity} × {i.name}{i.mine > 0 && <span className="block text-sm text-muted">{i.mine} from you</span>}</span>
-                <span className="tabular-nums">{rupees(i.price * i.quantity)}</span>
-                {i.mine > 0 && (
-                  <button disabled={busy} onClick={() => onRemove(i.dish_id)} aria-label={`Remove one ${i.name}`}
-                    className="-my-2 grid size-11 place-items-center rounded-lg border border-line bg-raised disabled:opacity-50"><Minus className="size-4" aria-hidden="true" /></button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 border-t border-dashed border-line pt-3 font-bold tabular-nums">{rupees(view.total)} total, {rupees(view.per_person)} each</p>
+          {sections.map(({ title, items }) => items.length > 0 && (
+            <section key={title} aria-label={title} className="mt-3">
+              <h2 className="text-sm font-semibold text-muted">{title}</h2>
+              <ul className="mt-1.5 space-y-2">
+                {items.map((i) => (
+                  <li key={i.dish_id} className="flex items-start gap-2">
+                    <FoodMark type={i.veg_type} />
+                    <span className="min-w-0 flex-1">{i.quantity} × {i.name}{i.shared && i.mine > 0 && <span className="block text-sm text-muted">{i.mine} from you</span>}</span>
+                    <span className="tabular-nums">{rupees(i.price * i.quantity)}</span>
+                    {i.mine > 0 && (
+                      <button disabled={busy} onClick={() => onRemove(i)} aria-label={`Remove one ${i.name}`}
+                        className="-my-2 grid size-11 place-items-center rounded-lg border border-line bg-raised disabled:opacity-50"><Minus className="size-4" aria-hidden="true" /></button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <p className="mt-3 border-t border-dashed border-line pt-3 font-bold tabular-nums">Your share {rupees(view.your_share)}<span className="font-normal text-muted"> of {rupees(view.total)}</span></p>
         </>
       )}
       {view.needs_change && <p className="mt-2 text-sm text-danger">Something here isn&apos;t safe for everyone. {hostName(view)} has to swap it before ordering.</p>}
@@ -137,14 +146,14 @@ export default function JoinGroup({ token }: { token: string }) {
           <>
             <div>
               <h1 className="text-3xl font-bold leading-tight">{view.you?.name}, add your dishes</h1>
-              <p className="mt-2 text-muted">{hostName(view)} places the order when everyone is ready.</p>
+              <p className="mt-2 text-muted">{hostName(view)} places the order when everyone is ready. &quot;For me&quot; is your own dish. &quot;Share&quot; is for the whole group, so it shows only on dishes everyone can eat.</p>
             </div>
-            <SharedCart view={view} busy={busy} onRemove={(dish_id) => void act("/remove", { dish_id })} />
+            <SharedCart view={view} busy={busy} onRemove={({ dish_id, shared }) => void act("/remove", { dish_id, shared })} />
             <label className="flex min-h-12 items-center gap-2 rounded-lg border border-muted bg-raised px-3 focus-within:outline-3 focus-within:outline-brand-text">
               <Search className="size-5 text-muted" aria-hidden="true" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search dishes" placeholder="Search dishes" className="min-h-11 min-w-0 flex-1 bg-transparent outline-none" />
             </label>
-            {dishes?.length === 0 && <p className="text-muted">No dish matches that is safe for everyone.</p>}
+            {dishes?.length === 0 && <p className="text-muted">No dish that fits your diet and allergies matches.</p>}
             <ul className="divide-y divide-line">
               {dishes?.map((d) => (
                 <li key={d.dish_id} className="flex items-center gap-3 py-2.5">
@@ -153,8 +162,14 @@ export default function JoinGroup({ token }: { token: string }) {
                     <p className="leading-snug">{d.name}</p>
                     <p className="text-sm text-muted">{rupees(d.price)}{d.spice_level > 0 && ` · Spice ${d.spice_level}/5`}{!view.restaurant_name && ` · ${d.restaurant_name}`}</p>
                   </div>
-                  <button disabled={busy} onClick={() => void act("/add", { dish_id: d.dish_id })} aria-label={`Add ${d.name}`}
-                    className="grid size-11 shrink-0 place-items-center rounded-lg bg-brand text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50"><Plus className="size-5" aria-hidden="true" /></button>
+                  <div className="flex shrink-0 gap-2">
+                    {d.safe_for_all && (
+                      <button disabled={busy} onClick={() => void act("/add", { dish_id: d.dish_id, shared: true })} aria-label={`Share ${d.name} with everyone`}
+                        className="min-h-11 rounded-lg border border-line bg-raised px-3 text-sm font-semibold transition-colors hover:bg-panel disabled:opacity-50">Share</button>
+                    )}
+                    <button disabled={busy} onClick={() => void act("/add", { dish_id: d.dish_id, shared: false })} aria-label={`Add ${d.name} for me`}
+                      className="min-h-11 rounded-lg bg-brand px-3 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover disabled:opacity-50">For me</button>
+                  </div>
                 </li>
               ))}
             </ul>

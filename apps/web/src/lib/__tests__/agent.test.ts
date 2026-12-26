@@ -5,9 +5,9 @@ import { statedLimit } from "../limit";
 import { isExplicitYes } from "../yes";
 
 describe("isExplicitYes", () => {
-  it.each(["yes", "Yes!", "yes please", "ok", "confirm", "go ahead", "haan", "theek hai", "place the order", "ji haan", "haan bhai kar do", "bilkul", "order kar do", "mangwa do", "hanji", "हाँ, कर दो", "yes ₹2,860 is fine", "haan, order kar dijiye"])(
+  it.each(["yes", "Yes!", "yes please", "ok", "confirm", "go ahead", "haan", "theek hai", "place the order", "ji haan", "haan bhai kar do", "bilkul", "order kar do", "mangwa do", "hanji", "हाँ, कर दो", "yes ₹2,860 is fine", "haan, order kar dijiye", "continue", "continue anyway"])(
     "accepts %s", (t) => expect(isExplicitYes(t)).toBe(true));
-  it.each(["no", "yes but not now", "wait", "yes make it two", "ok add a lassi", "make it two", "is it spicy?", "ok don't order yet", "something nice", "haan lekin kam spicy", "chalo kuch aur dikhao", "haan do kar do", "haan 2 kar do", "ok abhi ruko", "haan par ek lassi bhi", "ok?", "order nahi karna", "do", "thanks", ""])(
+  it.each(["no", "yes but not now", "wait", "yes make it two", "ok add a lassi", "make it two", "is it spicy?", "ok don't order yet", "something nice", "haan lekin kam spicy", "chalo kuch aur dikhao", "haan do kar do", "haan 2 kar do", "ok abhi ruko", "haan par ek lassi bhi", "ok?", "order nahi karna", "do", "thanks", "continue shopping", "continue with the cheaper one", "swap it", "leave out the lassi", ""])(
     "rejects %s", (t) => expect(isExplicitYes(t)).toBe(false));
 });
 
