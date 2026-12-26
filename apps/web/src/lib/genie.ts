@@ -5,6 +5,7 @@ import { gatedTools, secondYesGiven, previewWaiting, shownConfirmation, stepRule
 import type { Profile } from "./backend";
 import { replyLanguage } from "./language";
 import { statedLimit } from "./limit";
+import { withCompactOutput } from "./modelOutput";
 import { findUsual, usualPromptLine, type PastOrder } from "./usual";
 import { currentWeather, weatherLine } from "./weather";
 import { isExplicitYes } from "./yes";
@@ -46,7 +47,7 @@ export async function genieTurn(apiUrl: string, token: string, profile: Profile,
       memory: usualPromptLine(findUsual(past)), limit: statedLimit(userTexts), language: replyLanguage(userTexts),
       weather: weatherLine(profile.city, weather),
     }),
-    tools,
+    tools: withCompactOutput(tools),
     stopWhen: isStepCount(MAX_STEPS),
     prepareStep: stepRules(MAX_STEPS, waiting && isExplicitYes(lastUserText)),
     close: () => mcp.close(),

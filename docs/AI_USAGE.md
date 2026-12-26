@@ -47,6 +47,7 @@ The model suggests; ordinary code decides. None of these depend on a model's ans
 | A "yes" to a later question could place an order previewed earlier | Security audit | Only a preview in Genie's latest reply can be confirmed, and each order needs its own yeses |
 | The chat accepted files, which our server would have downloaded from any address | Security audit | Only text and tool results are accepted |
 | Two requests at the same moment could lose a dish or slip past a check | Security audit | Changes for one user happen one at a time, tested on Postgres |
+| The evals reported about a third of their real cost | Aadil noticed the credits running out much faster than reported | Right prices, a spending limit on every run, and shorter tool results sent to the model |
 
 ## Security audit
 

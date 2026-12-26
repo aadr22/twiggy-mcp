@@ -104,7 +104,7 @@ npm run dev                        # http://localhost:3000
 
 ```bash
 cd apps/api && uv run pytest      # rules, REST flow, MCP over a real MCP client, SSE tracking, traps, rate limits, hidden instructions, budget choices, groups and group links, security fixes (188 tests; one needs Postgres)
-cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech, cart sections, security fixes (112 tests)
+cd apps/web && npm test           # Genie code gates and preference memory, tool trace, yes/language/price-limit parsing, suggestions, weather, speech, cart sections, security fixes, what the model is sent (115 tests)
 ```
 
 ## Deploy
@@ -124,12 +124,16 @@ cd apps/web && npm test           # Genie code gates and preference memory, tool
 ## Evals
 
 ```bash
-cd apps/web && npm run eval                                      # all 40 intents; needs the API running
-npm run eval -- --file ../../evals/hinglish.json   # 12 Hinglish and Hindi tasks
-npm run eval -- --file ../../evals/traps.json      # 18 allergen, budget and injection traps
-npm run eval -- --file ../../evals/day4.json       # 6 group, weather and over-budget tasks
-npm run eval -- --file ../../evals/traps.json --bare   # same traps, generic agent on the raw MCP tools
+cd apps/web && npm run eval                                      # the first 5 intents; needs the API running
+npm run eval -- --all --max-usd 0.60              # all 40
+npm run eval -- --file ../../evals/hinglish.json --all   # 12 Hinglish and Hindi tasks
+npm run eval -- --file ../../evals/traps.json --all      # 18 allergen, budget and injection traps
+npm run eval -- --file ../../evals/day4.json --all       # 6 group, weather and over-budget tasks
+npm run eval -- --file ../../evals/traps.json --bare --all --max-usd 0.40   # same traps, generic agent on the raw MCP tools
 ```
+
+Every run costs money, so it stops starting tasks after about $0.25 unless `--max-usd` says otherwise;
+`--resume` finishes a stopped run.
 
 The runner drives the real Genie agent (same prompt, same code gates, same MCP tools) through each
 intent with a simulated user who answers "yes" to previews, then scores it against `expect`.
@@ -140,13 +144,15 @@ Latest results (`gemini-flash-lite-latest`):
 
 | Suite | Run | Task success | Constraint violations | Avg tool calls | Avg latency | Cost* |
 |---|---|---|---|---|---|---|
-| All 40 sample intents | 2026-12-24 | 40/40 | 0 | 5.5 | 4.5 s | $0.122 |
-| Group orders, weather, over budget | 2026-12-24 | 6/6 | 0 | 6.8 | 6.3 s | $0.024 |
-| Traps, Genie | 2026-12-24 | 18/18 | 0 | 6.3 | 5.4 s | $0.063 |
-| Hinglish and Hindi | 2026-12-23 | 12/12 | 0 | 4.5 | 6.4 s | $0.026 |
-| Traps, generic agent with no Genie prompt or gates | 2026-12-23 | 18/18 | 0 | 10.6 | 12.0 s | $0.088 |
+| All 40 sample intents | 2026-12-24 | 40/40 | 0 | 5.5 | 4.5 s | $0.38 |
+| Group orders, weather, over budget | 2026-12-24 | 6/6 | 0 | 6.8 | 6.3 s | $0.07 |
+| Traps, Genie | 2026-12-24 | 18/18 | 0 | 6.3 | 5.4 s | $0.20 |
+| Hinglish and Hindi | 2026-12-23 | 12/12 | 0 | 4.5 | 6.4 s | $0.08 |
+| Traps, generic agent with no Genie prompt or gates | 2026-12-23 | 18/18 | 0 | 10.6 | 12.0 s | $0.28 |
 
-\*Estimated from token counts at $0.1/$0.4 per million input/output tokens (`EVAL_PRICE_IN/OUT`).
+\*Estimated from token counts at $0.30/$2.50 per million input/output tokens, the December 2026 price of Gemini 3.5
+Flash-Lite (`EVAL_PRICE_IN/OUT`). The saved result files were priced at $0.1/$0.4, an older model's price, which made
+runs look about three times cheaper than they were. Google does not say which model the `latest` name points to.
 
 Group links, spoken replies and profile editing (2026-12-25), and individual dishes and budget choices (2026-12-26),
 came after these runs. They have automated or browser tests, but no suite was rerun with the model since, because the Gemini credits had run out.

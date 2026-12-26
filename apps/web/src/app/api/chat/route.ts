@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const { close, ...turn } = await genieTurn(API_URL, token, profile, summarizeUIMessages(messages), await visitorHeaders());
   const result = streamText({
     ...turn,
-    messages: await convertToModelMessages(messages),
+    messages: await convertToModelMessages(messages, { tools: turn.tools }), // with the tools, earlier results are short too
     onFinish: close,
     onError: close,
   });
