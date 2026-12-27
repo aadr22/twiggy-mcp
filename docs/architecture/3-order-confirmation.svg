@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1640" width="1200" height="1640" font-family="Inter, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+<rect width="1200" height="1640" fill="#fff"/>
+<g>
+<text x="40" y="56" font-size="32" fill="#111827" font-weight="700" text-anchor="start">Twiggy: how an order is confirmed</text>
+<text x="40" y="88" font-size="20" fill="#4b5563" font-weight="400" text-anchor="start">Nothing can be ordered without a confirmation id for that exact cart.</text>
+<path d="M110 200V1530" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="20" y="120" width="180" height="80" rx="10" fill="#0f2f5f" stroke="#0f2f5f" stroke-width="2"/>
+<text x="110.0" y="158.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Customer</text>
+<text x="110.0" y="184.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Browser]</text>
+<path d="M390 200V1530" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="300" y="120" width="180" height="80" rx="10" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="2"/>
+<text x="390.0" y="158.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Genie agent</text>
+<text x="390.0" y="184.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Vercel]</text>
+<path d="M630 200V1530" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="540" y="120" width="180" height="80" rx="10" fill="#6b7280" stroke="#6b7280" stroke-width="2"/>
+<text x="630.0" y="158.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Gemini</text>
+<text x="630.0" y="184.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Google]</text>
+<path d="M850 200V1530" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="760" y="120" width="180" height="80" rx="10" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="2"/>
+<text x="850.0" y="158.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Twiggy API</text>
+<text x="850.0" y="184.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Render]</text>
+<path d="M1090 200V1530" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 6"/>
+<rect x="1000" y="120" width="180" height="80" rx="10" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1090.0" y="158.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<text x="1090.0" y="184.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Neon]</text>
+<path d="M110 265 L390 265" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M390 320 L630 320" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M630 375 L390 375" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<path d="M390 430 L850 430" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="570" y="455" width="560" height="46" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="850.0" y="484" font-size="19" fill="#111827" font-weight="600" text-anchor="middle">Checks diet, allergens and opening hours</text>
+<path d="M850 560 L1090 560" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M850 615 L390 615" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<path d="M390 670 L110 670" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<rect x="40" y="700" width="1120" height="48" rx="6" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
+<text x="600" y="731" font-size="20" fill="#111827" font-weight="700" text-anchor="middle">Genie stops here and waits. Nothing has been ordered.</text>
+<path d="M110 800 L390 800" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="145" y="822" width="490" height="98" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="390.0" y="851" font-size="19" fill="#111827" font-weight="600" text-anchor="middle">Code check, not the AI</text>
+<text x="390.0" y="877" font-size="19" fill="#111827" font-weight="400" text-anchor="middle">Was the last reply a preview? Is this a clear yes?</text>
+<text x="390.0" y="903" font-size="19" fill="#111827" font-weight="400" text-anchor="middle">Only then is place_order available</text>
+<path d="M390 985 L850 985" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="570" y="1008" width="560" height="98" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="850.0" y="1037" font-size="19" fill="#111827" font-weight="600" text-anchor="middle">The server checks the id again</text>
+<text x="850.0" y="1063" font-size="19" fill="#111827" font-weight="400" text-anchor="middle">Exists, belongs to this user, not used, not expired,</text>
+<text x="850.0" y="1089" font-size="19" fill="#111827" font-weight="400" text-anchor="middle">and the cart is exactly the same</text>
+<rect x="40" y="1135" width="1120" height="190" rx="8" fill="#fff" stroke="#374151" stroke-width="2"/>
+<rect x="40" y="1135" width="190" height="36" rx="6" fill="#374151" stroke="#374151" stroke-width="2"/>
+<text x="54" y="1160" font-size="19" fill="#fff" font-weight="700" text-anchor="start">If not allowed yet</text>
+<text x="250" y="1161" font-size="19" fill="#111827" font-weight="600" text-anchor="start">The API answers with an error and orders nothing.</text>
+<text x="64" y="1206" font-size="19" fill="#111827" font-weight="600" text-anchor="start">Id missing, wrong, used or expired, or cart changed:</text>
+<text x="64" y="1231" font-size="19" fill="#111827" font-weight="400" text-anchor="start">preview again (back to step 4)</text>
+<text x="64" y="1264" font-size="19" fill="#111827" font-weight="600" text-anchor="start">Above ₹2,000 or over budget:</text>
+<text x="64" y="1289" font-size="19" fill="#111827" font-weight="400" text-anchor="start">state the amount and ask for a second yes</text>
+<path d="M850 1395 L1090 1395" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M850 1445 L390 1445" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<path d="M390 1500 L110 1500" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<rect x="40" y="1550" width="1120" height="64" rx="8" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+<path d="M64 1582 L124 1582" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="136" y="1588" font-size="18" fill="#111827" font-weight="400" text-anchor="start">Request</text>
+<path d="M260 1582 L320 1582" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)" stroke-dasharray="7 6"/>
+<text x="332" y="1588" font-size="18" fill="#111827" font-weight="400" text-anchor="start">Reply</text>
+<rect x="440" y="1570" width="34" height="24" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="484" y="1588" font-size="18" fill="#111827" font-weight="400" text-anchor="start">Check made in code, never by the AI model</text>
+</g>
+<g paint-order="stroke" stroke="#fff" stroke-width="6" stroke-linejoin="round">
+<text x="250.0" y="253" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">1. &quot;Spicy paneer&quot;</text>
+<text x="510.0" y="284" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">2. Chat and tools,</text>
+<text x="510.0" y="308" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">without place_order</text>
+<text x="510.0" y="363" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">3. Tool calls</text>
+<text x="620.0" y="418" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">4. Search, add_to_cart, then preview_order</text>
+<text x="970.0" y="524" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">5. Save confirmation:</text>
+<text x="970.0" y="548" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">user, cart hash, 10 min</text>
+<text x="620.0" y="603" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">6. Confirmation id and total</text>
+<text x="250.0" y="634" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">7. &quot;Total ₹272.</text>
+<text x="250.0" y="658" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">Shall I place it?&quot;</text>
+<text x="250.0" y="788" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">8. &quot;Yes&quot;</text>
+<text x="620.0" y="973" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">9. place_order with the id the customer saw</text>
+<text x="970.0" y="1359" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">10. One transaction: save</text>
+<text x="970.0" y="1383" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">order, use id, empty cart</text>
+<text x="620.0" y="1433" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">11. Order placed, with status and arrival time</text>
+<text x="250.0" y="1488" font-size="19" fill="#111827" font-weight="500" text-anchor="middle">12. &quot;Your order is placed&quot;</text>
+</g>
+</svg>

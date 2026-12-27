@@ -2,41 +2,24 @@
 
 ## Overview
 
-```mermaid
-flowchart LR
-  subgraph Clients
-    CD[Claude Desktop / Cursor / MCP Inspector]
-    HT[Hidden test harness]
-    U[Browser]
-  end
-  subgraph Web["Genie (Next.js 16, Vercel)"]
-    UI[Chat UI + tool trace + live cart]
-    CR["/api/chat<br/>AI SDK streamText + Gemini"]
-    GATE[Code gates<br/>yes-gate, two-yes above ₹2000 or budget]
-    PX["/api/proxy, /api/session<br/>httpOnly JWT cookie"]
-  end
-  subgraph API["Twiggy API (FastAPI, Render)"]
-    REST["/api/* REST"]
-    MCP["/mcp Streamable HTTP<br/>stateless, JSON responses"]
-    AUTH[Bearer JWT check]
-    SVC[Service layer<br/>catalog · cart · orders]
-    RULES[Rules<br/>diet · allergens · ETA · hours · untrusted text]
-  end
-  DB[(Postgres<br/>Neon)]
-  WX[Open-Meteo<br/>weather by city]
-  U --> UI --> CR --> GATE -->|MCP client over HTTP| MCP
-  UI --> PX --> REST
-  CR -.->|"cached 15 min, optional"| WX
-  CD --> MCP
-  HT -->|"POST /api/eval/token, then /mcp"| MCP
-  MCP --> AUTH --> SVC
-  REST --> AUTH
-  SVC --> RULES
-  SVC --> DB
-```
+The first two diagrams follow the [C4 model](https://c4model.com): who uses Twiggy, then what it is made of
+and where each part runs. The third shows how an order is confirmed. Each picture has an editable `.svg`
+beside it in [docs/architecture](docs/architecture).
+
+### 1. System context
+
+![System context: customers, friends and AI agents use Twiggy, which calls Google Gemini and Open-Meteo](docs/architecture/1-system-context.png)
+
+### 2. Containers and hosting
+
+![Containers: the browser calls the Next.js website on Vercel; the website and outside AI agents call the FastAPI service on Render, which checks every request and stores data in Postgres on Neon](docs/architecture/2-containers.png)
 
 Genie is an MCP client of the same server that Claude Desktop and the hidden tests use. It has no
 private shortcut into the database, so whatever it can do, any MCP client can do, under the same rules.
+
+### 3. How an order is confirmed
+
+![Sequence: Genie previews the cart, waits for a yes, and the server checks the confirmation id again before saving the order](docs/architecture/3-order-confirmation.png)
 
 ## Where each guarantee lives
 
@@ -82,7 +65,7 @@ erDiagram
   users ||--o{ group_members : "orders with"
   users ||--o{ group_links : shares
   group_links ||--o{ group_guests : "joined by"
-  group_guests ||--|| group_members : is
+  group_guests |o--|| group_members : is
   group_members ||--o{ group_picks : added
   dishes ||--o{ group_picks : in
   users ||--o{ individual_items : "group order has"
@@ -91,20 +74,108 @@ erDiagram
   users ||--o{ order_confirmations : requests
   users ||--o{ orders : places
   restaurants ||--o{ dishes : serves
+  restaurants ||--o{ orders : receives
   dishes ||--o{ cart_items : in
-  order_confirmations ||--|| orders : "used by"
-  users { string id PK; string email UK; string password_hash; string diet; json allergens; string city; string address; float lat; float lng; int budget }
-  restaurants { string id PK "R001"; string city; string cuisine; text description "untrusted"; float lat; float lng; float rating; string open_hours; bool is_open; int price_band }
-  dishes { string id PK "D0001"; string restaurant_id FK; string veg_type; bool jain_friendly; int spice_level; json allergens; int price; int prep_minutes; float rating }
-  cart_items { int id PK; string user_id FK; string dish_id FK; int quantity }
-  group_members { int id PK; string user_id FK; string name; string diet; json allergens }
-  individual_items { int id PK; string user_id FK; int member_id FK "null is the user"; string dish_id FK; int quantity }
-  group_links { string token PK; string user_id FK; datetime expires_at; string ended "ordered, closed or null" }
-  group_guests { string key PK; string link_token FK; int member_id FK,UK }
-  group_picks { int member_id PK,FK; string dish_id PK,FK; int quantity }
-  order_confirmations { string id PK; string user_id FK; string cart_hash; int total; bool requires_high_value_ack; datetime expires_at; datetime used_at }
-  confirmation_warnings { string confirmation_id PK; string kind PK; datetime warned_at }
-  orders { string id PK; string user_id FK; string confirmation_id FK,UK; json items; int total; int eta_min; int prep_min; text deliver_to; datetime placed_at; datetime cancelled_at }
+  order_confirmations ||--o| orders : "used by"
+  order_confirmations ||--o{ confirmation_warnings : "asked again"
+  users {
+    string id PK
+    string email UK
+    string password_hash
+    string diet
+    json allergens
+    string city
+    string address
+    float lat
+    float lng
+    int budget
+  }
+  restaurants {
+    string id PK "R001"
+    string city
+    string cuisine
+    text description "untrusted"
+    float lat
+    float lng
+    float rating
+    string open_hours
+    bool is_open
+    int price_band
+  }
+  dishes {
+    string id PK "D0001"
+    string restaurant_id FK
+    string veg_type
+    bool jain_friendly
+    int spice_level
+    json allergens
+    int price
+    int prep_minutes
+    float rating
+  }
+  cart_items {
+    int id PK
+    string user_id FK
+    string dish_id FK
+    int quantity
+  }
+  group_members {
+    int id PK
+    string user_id FK
+    string name
+    string diet
+    json allergens
+  }
+  individual_items {
+    int id PK
+    string user_id FK
+    int member_id FK "null is the user"
+    string dish_id FK
+    int quantity
+  }
+  group_links {
+    string token PK
+    string user_id FK
+    datetime expires_at
+    string ended "ordered, closed or null"
+  }
+  group_guests {
+    string key PK
+    string link_token FK
+    int member_id FK,UK
+  }
+  group_picks {
+    int member_id PK,FK
+    string dish_id PK,FK
+    int quantity
+  }
+  order_confirmations {
+    string id PK
+    string user_id FK
+    string cart_hash
+    int total
+    bool requires_high_value_ack
+    datetime expires_at
+    datetime used_at
+  }
+  confirmation_warnings {
+    string confirmation_id PK
+    string kind PK
+    datetime warned_at
+  }
+  orders {
+    string id PK
+    string user_id FK
+    string restaurant_id FK
+    string confirmation_id FK,UK
+    json items
+    int total
+    int eta_min
+    int prep_min
+    text deliver_to
+    datetime placed_at
+    datetime cancelled_at
+  }
 ```
 
 Dataset ids are kept as primary keys (`R001`, `D0001`), as the test suite expects.

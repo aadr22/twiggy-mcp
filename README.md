@@ -15,6 +15,8 @@ Twiggy's own chat (**Genie**) and get it right, safely.
 
 Design, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+[![Twiggy containers and hosting](docs/architecture/2-containers.png)](ARCHITECTURE.md)
+
 ## Get a test token (MCP bearer)
 
 ```bash
