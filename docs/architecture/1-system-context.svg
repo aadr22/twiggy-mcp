@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980" font-family="Inter, &#x27;Segoe UI&#x27;, Roboto, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker></defs>
+<rect width="1200" height="980" fill="#fff"/>
+<g>
+<text x="40" y="56" font-size="32" fill="#111827" font-weight="700" text-anchor="start">Twiggy: system context</text>
+<text x="40" y="88" font-size="20" fill="#4b5563" font-weight="400" text-anchor="start">C4 level 1. Who uses Twiggy, and which outside services it depends on.</text>
+<rect x="40" y="130" width="340" height="140" rx="10" fill="#0f2f5f" stroke="#0f2f5f" stroke-width="2"/>
+<text x="210.0" y="181.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Customer</text>
+<text x="210.0" y="207.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Person]</text>
+<text x="210.0" y="241.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">Orders food by chat or voice</text>
+<rect x="430" y="130" width="340" height="140" rx="10" fill="#0f2f5f" stroke="#0f2f5f" stroke-width="2"/>
+<text x="600.0" y="181.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Friend</text>
+<text x="600.0" y="207.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Person]</text>
+<text x="600.0" y="241.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">Joins a group order by link</text>
+<rect x="820" y="130" width="340" height="140" rx="10" fill="#6b7280" stroke="#6b7280" stroke-width="2"/>
+<text x="990.0" y="181.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">AI agents</text>
+<text x="990.0" y="207.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[External MCP clients]</text>
+<text x="990.0" y="241.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">Claude, Cursor, test harness</text>
+<rect x="300" y="440" width="600" height="160" rx="10" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="2"/>
+<text x="600.0" y="488.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Twiggy</text>
+<text x="600.0" y="514.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[Software system]</text>
+<text x="600.0" y="548.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">Finds safe food, builds the cart, and orders only</text>
+<text x="600.0" y="574.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">after the customer confirms the exact cart</text>
+<path d="M210 270 L210 360 L400 360 L400 440" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M600 270 L600 440" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M990 270 L990 360 L800 360 L800 440" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="140" y="740" width="400" height="120" rx="10" fill="#6b7280" stroke="#6b7280" stroke-width="2"/>
+<text x="340.0" y="781.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Google Gemini</text>
+<text x="340.0" y="807.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[External AI service]</text>
+<text x="340.0" y="841.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">Understands requests, picks tools</text>
+<rect x="660" y="740" width="400" height="120" rx="10" fill="#6b7280" stroke="#6b7280" stroke-width="2"/>
+<text x="860.0" y="781.0" font-size="23" fill="#fff" font-weight="700" text-anchor="middle">Open-Meteo</text>
+<text x="860.0" y="807.0" font-size="18" fill="#fff" font-weight="400" text-anchor="middle">[External weather service]</text>
+<text x="860.0" y="841.0" font-size="19" fill="#fff" font-weight="400" text-anchor="middle">Current weather, optional</text>
+<path d="M400 600 L400 740" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M800 600 L800 740" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="40" y="892" width="1120" height="64" rx="8" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+<rect x="64" y="912" width="34" height="24" rx="4" fill="#0f2f5f" stroke="#0f2f5f" stroke-width="2"/>
+<text x="108" y="931" font-size="18" fill="#111827" font-weight="400" text-anchor="start">Person</text>
+<rect x="198.4" y="912" width="34" height="24" rx="4" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="2"/>
+<text x="242.4" y="931" font-size="18" fill="#111827" font-weight="400" text-anchor="start">Twiggy</text>
+<rect x="332.8" y="912" width="34" height="24" rx="4" fill="#6b7280" stroke="#6b7280" stroke-width="2"/>
+<text x="376.8" y="931" font-size="18" fill="#111827" font-weight="400" text-anchor="start">Outside Twiggy</text>
+<text x="640" y="931" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">Restaurants, payment and delivery are simulated.</text>
+</g>
+<g paint-order="stroke" stroke="#fff" stroke-width="6" stroke-linejoin="round">
+<text x="224" y="302" font-size="19" fill="#111827" font-weight="500" text-anchor="start">Chats, confirms, tracks</text>
+<text x="224" y="326" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">[HTTPS, login cookie]</text>
+<text x="614" y="302" font-size="19" fill="#111827" font-weight="500" text-anchor="start">Adds own dishes</text>
+<text x="614" y="326" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">[HTTPS, guest key]</text>
+<text x="976" y="302" font-size="19" fill="#111827" font-weight="500" text-anchor="end">Calls ordering tools</text>
+<text x="976" y="326" font-size="18" fill="#4b5563" font-weight="400" text-anchor="end">[MCP, HTTPS, JWT]</text>
+<text x="386" y="662" font-size="19" fill="#111827" font-weight="500" text-anchor="end">Chat, profile, tool results</text>
+<text x="386" y="686" font-size="18" fill="#4b5563" font-weight="400" text-anchor="end">[HTTPS, API key]</text>
+<text x="814" y="662" font-size="19" fill="#111827" font-weight="500" text-anchor="start">City centre only</text>
+<text x="814" y="686" font-size="18" fill="#4b5563" font-weight="400" text-anchor="start">[HTTPS, no key]</text>
+</g>
+</svg>
