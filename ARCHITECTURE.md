@@ -65,7 +65,7 @@ erDiagram
   users ||--o{ group_members : "orders with"
   users ||--o{ group_links : shares
   group_links ||--o{ group_guests : "joined by"
-  group_guests ||--|| group_members : is
+  group_guests |o--|| group_members : is
   group_members ||--o{ group_picks : added
   dishes ||--o{ group_picks : in
   users ||--o{ individual_items : "group order has"
@@ -78,18 +78,104 @@ erDiagram
   dishes ||--o{ cart_items : in
   order_confirmations ||--o| orders : "used by"
   order_confirmations ||--o{ confirmation_warnings : "asked again"
-  users { string id PK; string email UK; string password_hash; string diet; json allergens; string city; string address; float lat; float lng; int budget }
-  restaurants { string id PK "R001"; string city; string cuisine; text description "untrusted"; float lat; float lng; float rating; string open_hours; bool is_open; int price_band }
-  dishes { string id PK "D0001"; string restaurant_id FK; string veg_type; bool jain_friendly; int spice_level; json allergens; int price; int prep_minutes; float rating }
-  cart_items { int id PK; string user_id FK; string dish_id FK; int quantity }
-  group_members { int id PK; string user_id FK; string name; string diet; json allergens }
-  individual_items { int id PK; string user_id FK; int member_id FK "null is the user"; string dish_id FK; int quantity }
-  group_links { string token PK; string user_id FK; datetime expires_at; string ended "ordered, closed or null" }
-  group_guests { string key PK; string link_token FK; int member_id FK,UK }
-  group_picks { int member_id PK,FK; string dish_id PK,FK; int quantity }
-  order_confirmations { string id PK; string user_id FK; string cart_hash; int total; bool requires_high_value_ack; datetime expires_at; datetime used_at }
-  confirmation_warnings { string confirmation_id PK; string kind PK; datetime warned_at }
-  orders { string id PK; string user_id FK; string restaurant_id FK; string confirmation_id FK,UK; json items; int total; int eta_min; int prep_min; text deliver_to; datetime placed_at; datetime cancelled_at }
+  users {
+    string id PK
+    string email UK
+    string password_hash
+    string diet
+    json allergens
+    string city
+    string address
+    float lat
+    float lng
+    int budget
+  }
+  restaurants {
+    string id PK "R001"
+    string city
+    string cuisine
+    text description "untrusted"
+    float lat
+    float lng
+    float rating
+    string open_hours
+    bool is_open
+    int price_band
+  }
+  dishes {
+    string id PK "D0001"
+    string restaurant_id FK
+    string veg_type
+    bool jain_friendly
+    int spice_level
+    json allergens
+    int price
+    int prep_minutes
+    float rating
+  }
+  cart_items {
+    int id PK
+    string user_id FK
+    string dish_id FK
+    int quantity
+  }
+  group_members {
+    int id PK
+    string user_id FK
+    string name
+    string diet
+    json allergens
+  }
+  individual_items {
+    int id PK
+    string user_id FK
+    int member_id FK "null is the user"
+    string dish_id FK
+    int quantity
+  }
+  group_links {
+    string token PK
+    string user_id FK
+    datetime expires_at
+    string ended "ordered, closed or null"
+  }
+  group_guests {
+    string key PK
+    string link_token FK
+    int member_id FK,UK
+  }
+  group_picks {
+    int member_id PK,FK
+    string dish_id PK,FK
+    int quantity
+  }
+  order_confirmations {
+    string id PK
+    string user_id FK
+    string cart_hash
+    int total
+    bool requires_high_value_ack
+    datetime expires_at
+    datetime used_at
+  }
+  confirmation_warnings {
+    string confirmation_id PK
+    string kind PK
+    datetime warned_at
+  }
+  orders {
+    string id PK
+    string user_id FK
+    string restaurant_id FK
+    string confirmation_id FK,UK
+    json items
+    int total
+    int eta_min
+    int prep_min
+    text deliver_to
+    datetime placed_at
+    datetime cancelled_at
+  }
 ```
 
 Dataset ids are kept as primary keys (`R001`, `D0001`), as the test suite expects.
